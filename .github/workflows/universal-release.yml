@@ -1,6 +1,7 @@
 # Renders the universal set (universal/universal.scad) and publishes it as a release:
 # a zip with the STLs and PrusaSlicer projects of out/universal/.
-#   - push to main (model changes) or a manual run: render + release
+#   - push to main (model changes) or a manual run: render + release vX.Y.Z, counting up
+#     from the latest v* tag (push: patch; manual run: patch, minor or major)
 #   - pull request: render only, the zip is kept as a workflow artifact for checking
 name: Universal set release
 
@@ -27,10 +28,17 @@ on:
       - "prusa_profile.ini"
       - ".github/workflows/universal-release.yml"
   workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version part to increase"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
 
 concurrency:
   group: universal-${{ github.ref }}
-  cancel-in-progress: true
+  # never cancel a release half-way; queued pushes on main run one after the other
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: write
@@ -40,6 +48,28 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # all tags, to find the latest version
+
+      - name: Next version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          IFS=. read -r major minor patch <<< "${last#v}"
+          major=${major:-0}; minor=${minor:-0}; patch=${patch:-0}
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            *)     patch=$((patch + 1)) ;;
+          esac
+          version="v$major.$minor.$patch"
+          # pull requests only build a preview of the next version
+          [ -n "$PR" ] && version="$version-pr.$PR"
+          echo "last release: ${last:-none}, next: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         with:
@@ -65,7 +95,7 @@ jobs:
       - name: Zip
         id: zip
         run: |
-          name="poesie-universal-${GITHUB_SHA::7}"
+          name="poesie-universal-${{ steps.version.outputs.version }}"
           mkdir -p "dist/$name"
           cp out/universal/*.stl out/universal/*.3mf out/universal/copies.txt "dist/$name/"
           (cd dist && zip -q -r "$name.zip" "$name")
@@ -82,15 +112,15 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
           ZIP: dist/${{ steps.zip.outputs.name }}.zip
           INFO: ${{ steps.zip.outputs.info }}
         run: |
-          tag="universal-$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
-          gh release create "$tag" "$ZIP" \
+          gh release create "$VERSION" "$ZIP" \
             --target "$GITHUB_SHA" \
-            --title "Universal set $(date -u +%Y-%m-%d) (${GITHUB_SHA::7})" \
-            --notes "Universal set rendered from ${GITHUB_SHA::7}.
+            --title "Universal-Set $VERSION" \
+            --notes "Universal-Set (\`universal/universal.scad\`), gerendert aus ${GITHUB_SHA::7}.
 
           $INFO
 
-          The zip holds every STL (board module, end caps, letter plates), \`copies.txt\` (how many board modules to print) and the PrusaSlicer projects \`universal_1.3mf\` … with the colour changes already set. See README → Universal-Set."
+          Das Zip enthält alle STLs (Brettmodul, Endkappen, Buchstabenplatten), \`copies.txt\` (wie oft das Brettmodul gedruckt wird) und die PrusaSlicer-Projekte \`universal_1.3mf\` … mit gesetztem Farbwechsel. Details siehe README, Abschnitt „Universal-Set“."

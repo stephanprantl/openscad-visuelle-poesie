@@ -78,8 +78,10 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
 * **Drucken:** `./export_stl.ps1 -Poems universal` schreibt `out/universal/` mit 21 Betten
   (Kappen, 8 × Modul, 12 Buchstabenplatten), verteilt auf `universal_1.3mf` … `universal_3.3mf`.
 * **Fertige Dateien:** Bei jeder Änderung am Modell auf `main` rendert GitHub Actions das Set neu
-  (`.github/workflows/universal-release.yml`) und legt es als Release `universal-<Datum>-<Commit>`
-  ab: ein Zip mit allen STLs, `copies.txt` und den PrusaSlicer-Projekten. Weil dort kein
+  (`.github/workflows/universal-release.yml`) und legt es als Release `vX.Y.Z` ab: ein Zip mit
+  allen STLs, `copies.txt` und den PrusaSlicer-Projekten. Die Version zählt vom letzten `v*`-Tag
+  aus die Patch-Stelle hoch. Für eine Minor- oder Major-Version den Workflow von Hand starten
+  (Actions → *Universal set release* → *Run workflow*, `bump` wählen). Weil dort kein
   PrusaSlicer läuft, nimmt `make_3mf.py` die Profile aus `prusa_profile.ini`. Lokal mit
   installiertem PrusaSlicer wird diese Datei bei jedem Lauf aufgefrischt.
 
