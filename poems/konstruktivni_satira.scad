@@ -1,6 +1,6 @@
 // Václav Havel, Antikódy – KONSTRUKTIVNÍ SATIRA
 // Source: https://eldar.cz/myf/txt/havel_-_antikody.html
-// '%' has no Braille cell yet (print only).
+// '%' is two Braille cells (dots 3456 + 1234), so each '%' takes two columns.
 
 include <../lib/poesie.scad>
 

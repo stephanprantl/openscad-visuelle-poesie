@@ -81,10 +81,20 @@ function _runs(s, n, i = 0) =
     s[i] == " " ? _runs(s, n, i + 1) :
     let(e = _run_end(s, i)) concat(_chunks(s, i, e, n), _runs(s, n, e));
 
-// [[row, col, word], ...] for the whole poem
-function poem_tiles(poem, n) = [for (r = [0 : len(poem) - 1]) for (t = _runs(poem[r], n)) [r, t[0], t[1]]];
+// A character whose Braille needs k cells takes k columns: it is followed by k - 1 FILL
+// placeholders, which carry no print but their own Braille cell.
+FILL = chr(160);
+function cell_count(c) = max(1, len(braille_cells(c)));
+function _join(l, i = 0) = i >= len(l) ? "" : str(l[i], _join(l, i + 1));
+function expand(s) = _join([for (c = s) cell_count(c) == 1 ? c : _join([c, for (k = [2 : cell_count(c)]) FILL])]);
+
+// [[row, col, word], ...] for the whole poem (columns after expand())
+function poem_tiles(poem, n) =
+    let(t = [for (r = [0 : len(poem) - 1]) for (t = _runs(expand(poem[r]), n)) [r, t[0], t[1]]])
+    assert(len([for (x = t) if (x[2][0] == FILL) 1]) == 0, "a tile boundary splits a multi-cell character: change CHUNK")
+    t;
 // the board is at least as wide as its title
-function poem_cols(poem) = max(concat([for (l = poem) len(l)], [len(LABEL)]));
+function poem_cols(poem) = max(concat([for (l = poem) len(expand(l))], [len(LABEL)]));
 
 function _count(ws, w) = len([for (x = ws) if (x == w) 1]);
 function _unique(ws, i = 0, acc = []) =
@@ -95,7 +105,10 @@ function _unique(ws, i = 0, acc = []) =
 module braille_cell(c) {
     dots = braille_dots(c);
     if (dots == undef && c != " ") echo(str("WARNING: no Braille for '", c, "'"));
-    if (dots != undef)
+    if (dots != undef) braille_dots_cell(dots);
+}
+
+module braille_dots_cell(dots) {
         for (d = dots) {
             col = d > 3 ? 1 : 0;
             row = (d - 1) % 3;              // 0 = top
@@ -128,7 +141,7 @@ module tile_body(n) {
 GLYPH_EXT = [
     ["%", 0.966, 0.583], ["K", 0.955, 0.489], ["M", 0.955, 0.486], ["W", 0.955, 0.654],
     ["m", 0.748, 0.531], ["w", 0.734, 0.544], ["ď", 1.006, 0.500], ["ů", 1.115, 0.338],
-    ["ĺ", 1.284, 0.225], ["Á", 1.231, 0.467], ["É", 1.231, 0.409], ["Í", 1.231, 0.223],
+    ["Á", 1.231, 0.467], ["É", 1.231, 0.409], ["Í", 1.231, 0.223],
     ["Ó", 1.231, 0.483], ["Ú", 1.231, 0.418], ["Ý", 1.231, 0.441], ["Č", 1.244, 0.463],
     ["Ď", 1.244, 0.443], ["Ě", 1.244, 0.409], ["Ň", 1.244, 0.409], ["Ř", 1.244, 0.473],
     ["Š", 1.244, 0.423], ["Ť", 1.244, 0.409], ["Ž", 1.244, 0.384], ["Ů", 1.341, 0.418],
@@ -136,15 +149,17 @@ GLYPH_EXT = [
 
 // [x, y] scale for one glyph so it stays on the flat top face: too tall -> shrink the
 // whole glyph (keeps accents in proportion), too wide -> narrow it further.
-function glyph_scale(c) =
+// k = number of columns the glyph spans.
+function glyph_scale(c, k = 1) =
     let(i = search([c], GLYPH_EXT, 1, 0)[0])
     i == [] ? [letter_squeeze, 1] :
     let(e = GLYPH_EXT[i],
         s = min(1, (tile_d - 0.6 - letter_margin - baseline_y) / (e[1] * letter_size)),
-        hw = (pitch - tile_gap) / 2 - 0.6 - letter_margin)
+        hw = (k * pitch - tile_gap) / 2 - 0.6 - letter_margin)
     [min(letter_squeeze * s, hw / (e[2] * letter_size)), s];
 
-// Tile with its front-left-bottom corner at the left edge of its first column.
+// Tile for an expand()ed word, with its front-left-bottom corner at the left edge of its
+// first column. A multi-cell character is printed centred over all of its columns.
 module tile(w) {
     n = len(w);
     translate([tile_gap / 2, 0, 0]) {
@@ -152,11 +167,14 @@ module tile(w) {
         if (part != "body") color("black")
             translate([(n * pitch - tile_gap) / 2, tile_d / 2, 0]) rotate(FLIP ? 180 : 0)
             translate([-(n * pitch - tile_gap) / 2, -tile_d / 2, 0])
-            for (i = [0 : n - 1]) {
-                x = (i + 0.5) * pitch - tile_gap / 2;
-                translate([x, baseline_y, tile_h - eps]) linear_extrude(letter_h + eps)
-                    scale(glyph_scale(w[i])) text(w[i], size = letter_size, font = font, halign = "center");
-                translate([x, 0, tile_h]) braille_cell(w[i]);
+            for (i = [0 : n - 1]) if (w[i] != FILL) {
+                cells = braille_cells(w[i]);
+                k = max(1, len(cells));
+                if (cells == []) echo(str("WARNING: no Braille for '", w[i], "'"));
+                translate([(i + k / 2) * pitch - tile_gap / 2, baseline_y, tile_h - eps]) linear_extrude(letter_h + eps)
+                    scale(glyph_scale(w[i], k)) text(w[i], size = letter_size, font = font, halign = "center");
+                for (j = [0 : 1 : len(cells) - 1])
+                    translate([(i + j + 0.5) * pitch - tile_gap / 2, 0, tile_h]) braille_dots_cell(cells[j]);
             }
     }
 }
@@ -274,7 +292,7 @@ module poesie() {
     echo(str("BOARD: ", nsx, " x ", nsy, " segment(s) of max ", sx, " columns x ", sy, " rows"));
     for (u = _unique(words)) echo(str("TILE \"", u, "\" x ", _count(words, u)));
 
-    if (mode == "tile") tile(word);
+    if (mode == "tile") tile(expand(word));
     else if (mode == "plate") {
         for (p = packed) if (p[0] == plate) translate([p[1], p[2], 0]) tile(p[3]);
     }

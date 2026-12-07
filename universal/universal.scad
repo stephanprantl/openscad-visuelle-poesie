@@ -20,13 +20,18 @@ LABEL = "";
 POEM = [""];
 
 // flat list of every letter tile, in the order of LETTERS
-TILES = [for (e = LETTERS) for (k = [1 : e[1]]) e[0]];
+// (a character with several Braille cells, like '%', is a tile several columns wide)
+TILES = [for (e = LETTERS) for (k = [1 : e[1]]) expand(e[0])];
 tile_sx = pitch - tile_gap + 2;            // tile spacing on a plate (2 mm apart)
 tile_sy = tile_d + 2;
 plate_nx = floor((bed[0] + 2) / tile_sx);
 plate_ny = floor((bed[1] + 2) / tile_sy);
 per_plate = plate_nx * plate_ny;
-n_plates = ceil(len(TILES) / per_plate);
+// first plate slot of every tile; a wide tile that would not fit the rest of a row starts the next one
+function _fit(s, w) = (s % plate_nx) + w > plate_nx ? ceil(s / plate_nx) * plate_nx : s;
+SLOTS = [for (i = 0, s = _fit(0, len(TILES[0])); i < len(TILES);
+              i = i + 1, s = i < len(TILES) ? _fit(s + len(TILES[i - 1]), len(TILES[i])) : 0) s];
+n_plates = floor(SLOTS[len(SLOTS) - 1] / per_plate) + 1;
 
 // a middle segment of a 3 x 3 board is exactly a module: open left/right,
 // male dovetails right + back, female left + front, own walls front and back
@@ -50,8 +55,8 @@ module end_cap(left) {
 }
 
 module letters_plate(p) {
-    for (i = [p * per_plate : min(len(TILES), (p + 1) * per_plate) - 1]) {
-        k = i - p * per_plate;
+    for (i = [0 : len(TILES) - 1]) if (floor(SLOTS[i] / per_plate) == p) {
+        k = SLOTS[i] - p * per_plate;
         translate([(k % plate_nx) * tile_sx, floor(k / plate_nx) * tile_sy, 0]) tile(TILES[i]);
     }
 }
