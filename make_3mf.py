@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "out")
 
 PRUSA = r"C:\Program Files\Prusa3D\PrusaSlicer\prusa-slicer-console.exe"
+PROFILE = os.path.join(ROOT, "prusa_profile.ini")   # snapshot of the three profiles below
 PRINTER = "Original Prusa i3 MK3S & MK3S+"
 PRINT = "0.15mm QUALITY @MK3"
 FILAMENT = "Prusament PLA"
@@ -27,12 +28,17 @@ BODY_COLOUR, TEXT_COLOUR = "#FFFFFF", "#000000"
 # ------------------------------------------------------------------ config
 
 def load_config():
-    ini = os.path.join(tempfile.mkdtemp(), "config.ini")
-    subprocess.run([PRUSA, "--datadir", os.path.join(os.environ["APPDATA"], "PrusaSlicer"),
-                    "--printer-profile", PRINTER, "--print-profile", PRINT, "--material-profile", FILAMENT,
-                    "--save", ini], check=True, capture_output=True)
+    # With PrusaSlicer installed, read the profiles from it and refresh the snapshot in
+    # PROFILE; without it (e.g. in CI), use that snapshot.
+    if os.path.exists(PRUSA):
+        ini = os.path.join(tempfile.mkdtemp(), "config.ini")
+        subprocess.run([PRUSA, "--datadir", os.path.join(os.environ["APPDATA"], "PrusaSlicer"),
+                        "--printer-profile", PRINTER, "--print-profile", PRINT, "--material-profile", FILAMENT,
+                        "--save", ini], check=True, capture_output=True)
+        lines = [l for l in open(ini, encoding="utf-8") if " = " in l and not l.startswith("#")]
+        open(PROFILE, "w", encoding="utf-8", newline="\n").writelines(lines)
     cfg = {}
-    for line in open(ini, encoding="utf-8"):
+    for line in open(PROFILE, encoding="utf-8"):
         if " = " in line and not line.startswith("#"):
             k, v = line.rstrip("\n").split(" = ", 1)
             cfg[k] = v
