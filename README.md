@@ -115,6 +115,10 @@ openscad -o p0_raised.stl -D 'mode="plate"' -D 'part="raised"' poems/svoboda.sca
   Braille liest, bevor das Modell öffentlich gezeigt wird.
 * **Ziffern:** Sie bekommen die Muster a–j, aber ohne Zahlzeichen, damit unter jedem Druckzeichen
   genau eine Braillezelle steht.
+* **Zu große Buchstaben:** Großbuchstaben mit Akzent (Á, Č, Ů …) sowie `ĺ`, `ů`, `ď` werden
+  verkleinert, `W`, `w`, `m`, `M`, `K` und `%` schmaler gemacht. So bleibt jedes Zeichen auf der
+  flachen Oberseite der Kachel und wird nicht in die Luft oder auf die Fase gedruckt. Die Maße
+  stehen in `GLYPH_EXT` in `lib/poesie.scad` und gelten für Liberation Sans Bold.
 * **Nicht unterstützte Zeichen:** `%` (in „Konstruktivní satira“) und das `ĺ` aus der Quelle (in
   `bez_nazvu_e_mc2`) bekommen kein Braille. Es erscheint dann eine Warnung in der Konsole.
 * **Lizenz von prowadnica:** CC BY-NC-SA 4.0. Hier wird nur das Prinzip übernommen, kein Code.
