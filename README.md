@@ -61,6 +61,10 @@ Die Gitter stehen in `<pre>`-Blöcken auf
 
 Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal.scad`.
 
+**Fertig gerendert herunterladen:**
+[neuestes Release](https://github.com/stephanprantl/openscad-visuelle-poesie/releases/latest)
+(Zip mit allen STLs und PrusaSlicer-Projekten).
+
 * **Brett aus Modulen:** 8 gleiche Module mit je 28 Spalten × 8 Zeilen. Sie werden per
   Schwalbenschwanz beliebig zusammengesteckt, z. B. 2 × 4 für *Potouchlost*, 3 × 1 für
   *Rozvíjené umění* oder 1 × 5 für *Ideálně zorganizované umění*. Die Rinnen laufen links und
