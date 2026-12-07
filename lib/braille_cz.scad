@@ -35,7 +35,19 @@ _LOWER = "abcdefghijklmnopqrstuvwxyzáčďéěíňóřšťúůýž";
 
 function cz_lower(c) = let(i = search(c, _UPPER)) i == [] ? c : _LOWER[i[0]];
 
+// Characters that need more than one Braille cell. Each cell takes its own print column,
+// so the print character gets wider instead of losing its Braille.
+BRAILLE_CZ_MULTI = [
+    ["%", [[3,4,5,6], [1,2,3,4]]],
+];
+
 // Dots for one character, or undef if the character has no Braille mapping.
 function braille_dots(c) =
     let(i = search([cz_lower(c)], BRAILLE_CZ, 1, 0)[0])
     i == [] ? undef : BRAILLE_CZ[i][1];
+
+// All Braille cells of one character: a list of dot lists, [] if it has no Braille.
+function braille_cells(c) =
+    let(m = search([c], BRAILLE_CZ_MULTI, 1, 0)[0])
+    m != [] ? BRAILLE_CZ_MULTI[m][1] :
+    let(d = braille_dots(c)) d == undef ? [] : [d];

@@ -26,7 +26,7 @@ statt 25-mm-Feldern ein feines Zeichenraster:
 | Datei | Inhalt |
 |---|---|
 | `lib/poesie.scad` | Brett, Kacheln, Zerlegung in Segmente, Druckplatten-Layout |
-| `lib/braille_cz.scad` | tschechische Braille-Tabelle (1 Zeichen = 1 Zelle, ohne Groß-/Zahlzeichen) |
+| `lib/braille_cz.scad` | tschechische Braille-Tabelle (ohne Groß-/Zahlzeichen; `%` hat 2 Zellen) |
 | `poems/*.scad` | alle 68 Gedichte bzw. Teilgedichte aus *Antikódy* (siehe unten) |
 
 ### Gedichte
@@ -67,9 +67,10 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
   rechts offen durch, eine Zeile kann also über mehrere Module gehen.
 * **Endkappen:** 5 Paare schließen die Rinnen links und rechts. Die linken Kappen tragen oben einen
   Tastpunkt.
-* **Buchstaben:** 2561 Einzelzeichen-Kacheln auf 12 Platten. Von jedem Zeichen gibt es so viele,
+* **Buchstaben:** 2559 Einzelzeichen-Kacheln auf 12 Platten. Von jedem Zeichen gibt es so viele,
   wie das Gedicht braucht, das es am häufigsten verwendet. Dazu kommen mindestens 2 von jedem
-  Buchstaben (klein und groß), jeder Ziffer und jedem Satzzeichen.
+  Buchstaben (klein und groß), jeder Ziffer und jedem Satzzeichen. Die `%`-Kacheln sind zwei
+  Spalten breit.
 * **Stückliste:** `make_universal.py` zählt die Zeichen in `poems/*.scad` und schreibt
   `universal/set.scad`. Dort steht auch, wie viele Module jedes Gedicht braucht.
   `python make_universal.py --skip potouchlost,bez_nazvu_slova` lässt einzelne Gedichte weg und
@@ -120,12 +121,15 @@ openscad -o p0_raised.stl -D 'mode="plate"' -D 'part="raised"' poems/svoboda.sca
   Braille liest, bevor das Modell öffentlich gezeigt wird.
 * **Ziffern:** Sie bekommen die Muster a–j, aber ohne Zahlzeichen, damit unter jedem Druckzeichen
   genau eine Braillezelle steht.
-* **Zu große Buchstaben:** Großbuchstaben mit Akzent (Á, Č, Ů …) sowie `ĺ`, `ů`, `ď` werden
-  verkleinert, `W`, `w`, `m`, `M`, `K` und `%` schmaler gemacht. So bleibt jedes Zeichen auf der
+* **Zu große Buchstaben:** Großbuchstaben mit Akzent (Á, Č, Ů …) sowie `ů` und `ď` werden
+  verkleinert, `W`, `w`, `m`, `M` und `K` schmaler gemacht. So bleibt jedes Zeichen auf der
   flachen Oberseite der Kachel und wird nicht in die Luft oder auf die Fase gedruckt. Die Maße
   stehen in `GLYPH_EXT` in `lib/poesie.scad` und gelten für Liberation Sans Bold.
-* **Nicht unterstützte Zeichen:** `%` (in „Konstruktivní satira“) und das `ĺ` aus der Quelle (in
-  `bez_nazvu_e_mc2`) bekommen kein Braille. Es erscheint dann eine Warnung in der Konsole.
+* **Jedes Zeichen hat Braille:** Braucht ein Zeichen mehrere Braillezellen, bekommt es ebenso viele
+  Spalten. Das Druckzeichen steht mittig darüber (`BRAILLE_CZ_MULTI` in `lib/braille_cz.scad`).
+  Bisher betrifft das nur `%` = ⠼⠏ (Punkte 3456 + 1234) in „Konstruktivní satira“; die Zeilen dort
+  werden dadurch breiter (41 statt 34 Spalten). Das `ĺ` aus der Quelle (in `bez_nazvu_e_mc2`, wohl
+  ein Kodierungsfehler) ist weggelassen. Ein Zeichen ohne Braille gibt eine Warnung in der Konsole.
 * **Lizenz von prowadnica:** CC BY-NC-SA 4.0. Hier wird nur das Prinzip übernommen, kein Code.
 * **Rechte an den Gedichten:** Havels Texte sind urheberrechtlich geschützt. Für öffentliche
   Ausstellungen sollten die Rechte geklärt werden (Nachlass / DILIA).
