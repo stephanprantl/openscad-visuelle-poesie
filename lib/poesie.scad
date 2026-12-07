@@ -47,6 +47,7 @@ letter_size = 8;
 letter_squeeze = 0.8; // horizontal scale so wide letters (W, M) fit one column
 letter_h = 0.8;       // raised height
 baseline_y = 10;      // baseline position on the tile, from the front edge
+letter_margin = 0.1;  // keep every letter this far inside the flat top face (not on the chamfer)
 
 /* [Braille] */
 dot_d = 1.5;
@@ -120,6 +121,29 @@ module tile_body(n) {
     }
 }
 
+// Glyphs that would not fit their column at the default settings: [char, height above
+// the baseline, half width], measured in Liberation Sans Bold at size 1 without
+// letter_squeeze. Accented capitals rise past the back of the tile, W/w/m/% are too wide.
+// Every other glyph used in poems/ fits; re-measure if you change the font.
+GLYPH_EXT = [
+    ["%", 0.966, 0.583], ["K", 0.955, 0.489], ["M", 0.955, 0.486], ["W", 0.955, 0.654],
+    ["m", 0.748, 0.531], ["w", 0.734, 0.544], ["ď", 1.006, 0.500], ["ů", 1.115, 0.338],
+    ["ĺ", 1.284, 0.225], ["Á", 1.231, 0.467], ["É", 1.231, 0.409], ["Í", 1.231, 0.223],
+    ["Ó", 1.231, 0.483], ["Ú", 1.231, 0.418], ["Ý", 1.231, 0.441], ["Č", 1.244, 0.463],
+    ["Ď", 1.244, 0.443], ["Ě", 1.244, 0.409], ["Ň", 1.244, 0.409], ["Ř", 1.244, 0.473],
+    ["Š", 1.244, 0.423], ["Ť", 1.244, 0.409], ["Ž", 1.244, 0.384], ["Ů", 1.341, 0.418],
+];
+
+// [x, y] scale for one glyph so it stays on the flat top face: too tall -> shrink the
+// whole glyph (keeps accents in proportion), too wide -> narrow it further.
+function glyph_scale(c) =
+    let(i = search([c], GLYPH_EXT, 1, 0)[0])
+    i == [] ? [letter_squeeze, 1] :
+    let(e = GLYPH_EXT[i],
+        s = min(1, (tile_d - 0.6 - letter_margin - baseline_y) / (e[1] * letter_size)),
+        hw = (pitch - tile_gap) / 2 - 0.6 - letter_margin)
+    [min(letter_squeeze * s, hw / (e[2] * letter_size)), s];
+
 // Tile with its front-left-bottom corner at the left edge of its first column.
 module tile(w) {
     n = len(w);
@@ -131,7 +155,7 @@ module tile(w) {
             for (i = [0 : n - 1]) {
                 x = (i + 0.5) * pitch - tile_gap / 2;
                 translate([x, baseline_y, tile_h - eps]) linear_extrude(letter_h + eps)
-                    scale([letter_squeeze, 1]) text(w[i], size = letter_size, font = font, halign = "center");
+                    scale(glyph_scale(w[i])) text(w[i], size = letter_size, font = font, halign = "center");
                 translate([x, 0, tile_h]) braille_cell(w[i]);
             }
     }
