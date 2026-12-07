@@ -1,0 +1,96 @@
+# Renders the universal set (universal/universal.scad) and publishes it as a release:
+# a zip with the STLs and PrusaSlicer projects of out/universal/.
+#   - push to main (model changes) or a manual run: render + release
+#   - pull request: render only, the zip is kept as a workflow artifact for checking
+name: Universal set release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "poems/**"
+      - "universal/**"
+      - "export_stl.ps1"
+      - "make_3mf.py"
+      - "make_universal.py"
+      - "prusa_profile.ini"
+      - ".github/workflows/universal-release.yml"
+  pull_request:
+    paths:
+      - "lib/**"
+      - "poems/**"
+      - "universal/**"
+      - "export_stl.ps1"
+      - "make_3mf.py"
+      - "make_universal.py"
+      - "prusa_profile.ini"
+      - ".github/workflows/universal-release.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: universal-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OpenSCAD (nightly) and Liberation fonts
+        run: |
+          curl -fsSL https://download.opensuse.org/repositories/home:/t-paul/xUbuntu_24.04/Release.key \
+            | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/openscad-nightly.gpg > /dev/null
+          echo "deb https://download.opensuse.org/repositories/home:/t-paul/xUbuntu_24.04/ /" \
+            | sudo tee /etc/apt/sources.list.d/openscad-nightly.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q openscad-nightly fonts-liberation
+          openscad-nightly --version
+
+      - name: Render the universal set
+        shell: pwsh
+        run: |
+          ./export_stl.ps1 -Poems universal -WarningVariable warn
+          if ($warn) { throw "export reported warnings" }
+          Get-Content out/universal/info.echo | Select-String UNIVERSAL
+
+      - name: Zip
+        id: zip
+        run: |
+          name="poesie-universal-${GITHUB_SHA::7}"
+          mkdir -p "dist/$name"
+          cp out/universal/*.stl out/universal/*.3mf out/universal/copies.txt "dist/$name/"
+          (cd dist && zip -q -r "$name.zip" "$name")
+          ls -l dist
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "info=$(grep -o 'UNIVERSAL: [^"]*' out/universal/info.echo)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.zip.outputs.name }}
+          path: dist/${{ steps.zip.outputs.name }}.zip
+
+      - name: Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: dist/${{ steps.zip.outputs.name }}.zip
+          INFO: ${{ steps.zip.outputs.info }}
+        run: |
+          tag="universal-$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
+          gh release create "$tag" "$ZIP" \
+            --target "$GITHUB_SHA" \
+            --title "Universal set $(date -u +%Y-%m-%d) (${GITHUB_SHA::7})" \
+            --notes "Universal set rendered from ${GITHUB_SHA::7}.
+
+          $INFO
+
+          The zip holds every STL (board module, end caps, letter plates), \`copies.txt\` (how many board modules to print) and the PrusaSlicer projects \`universal_1.3mf\` … with the colour changes already set. See README → Universal-Set."

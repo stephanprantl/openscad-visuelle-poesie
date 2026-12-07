@@ -9,16 +9,16 @@ param(
     [string[]]$Poems,
     [switch]$Split,
     [int]$Throttle = [Environment]::ProcessorCount,
-    [string]$OpenScad = "C:\Program Files\OpenSCAD (Nightly)\openscad.com"
+    [string]$OpenScad = $(if ($IsLinux -or $IsMacOS) { "openscad-nightly" } else { "C:\Program Files\OpenSCAD (Nightly)\openscad.com" })
 )
 
 $root = $PSScriptRoot
-$files = Get-ChildItem "$root\poems\*.scad", "$root\test\*.scad" | Where-Object { -not $Poems -or $Poems -contains $_.BaseName }
+$files = Get-ChildItem "$root/poems/*.scad", "$root/test/*.scad" | Where-Object { -not $Poems -or $Poems -contains $_.BaseName }
 
 $files | ForEach-Object -ThrottleLimit $Throttle -Parallel {
     $exe = $using:OpenScad; $split = $using:Split
     $name = $_.BaseName; $src = $_.FullName
-    $dir = Join-Path $using:root "out\$name"
+    $dir = Join-Path $using:root "out/$name"
     New-Item -ItemType Directory -Force $dir | Out-Null
     function Export-Part($file, [string[]]$defs) {
         $a = @("--backend=manifold", "--export-format", "binstl", "-o", (Join-Path $dir $file))
@@ -50,11 +50,11 @@ $files | ForEach-Object -ThrottleLimit $Throttle -Parallel {
 # Universal set (universal/universal.scad): board module (printed MODULES times), end caps, letter plates
 $names = @($files | ForEach-Object { $_.BaseName })
 if (-not $Poems -or $Poems -contains "universal") {
-    & python -X utf8 "$root\make_universal.py"
-    $src = "$root\universal\universal.scad"; $dir = "$root\out\universal"
+    & python -X utf8 "$root/make_universal.py"
+    $src = "$root/universal/universal.scad"; $dir = "$root/out/universal"
     New-Item -ItemType Directory -Force $dir | Out-Null
-    & $OpenScad -o "$dir\info.echo" $src 2>&1 | Out-Null
-    $info = Get-Content "$dir\info.echo" -Raw
+    & $OpenScad -o "$dir/info.echo" $src 2>&1 | Out-Null
+    $info = Get-Content "$dir/info.echo" -Raw
     if ($info -notmatch 'UNIVERSAL: (\d+) module.*on (\d+) plate') { Write-Warning "universal: no UNIVERSAL info" }
     else {
         $nm = [int]$Matches[1]; $np = [int]$Matches[2]
@@ -66,11 +66,11 @@ if (-not $Poems -or $Poems -contains "universal") {
             $log = & $using:OpenScad @a $using:src 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0 -or $log -cmatch "ERROR:") { Write-Warning "universal/$($_.f) failed:`n$log" }
         }
-        "board_module.stl $nm" | Set-Content "$dir\copies.txt"
+        "board_module.stl $nm" | Set-Content "$dir/copies.txt"
         Write-Host ("{0,-30} {1} board module(s), end caps, {2} letter plate(s)" -f "universal", $nm, $np)
         $names += "universal"
     }
 }
 
 # PrusaSlicer projects
-if ($names) { & python -X utf8 "$root\make_3mf.py" @names }
+if ($names) { & python -X utf8 "$root/make_3mf.py" @names }
