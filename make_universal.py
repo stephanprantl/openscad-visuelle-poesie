@@ -28,6 +28,10 @@ def main():
     skip = set(sys.argv[sys.argv.index("--skip") + 1].split(",")) if "--skip" in sys.argv else set()
     uni = open(os.path.join(ROOT, "universal", "universal.scad"), encoding="utf-8").read()
     mc, mr = map(int, re.search(r"MODULE = \[(\d+), (\d+)\]", uni).groups())
+    # characters with several Braille cells take one column per cell (BRAILLE_CZ_MULTI)
+    braille = open(os.path.join(ROOT, "lib", "braille_cz.scad"), encoding="utf-8").read()
+    multi = re.search(r"BRAILLE_CZ_MULTI = \[(.*?)\n\];", braille, re.S).group(1)
+    width = {json.loads(c): cells.count("[") for c, cells in re.findall(r'^\s*\[("(?:[^"\\]|\\.)*"), \[(.*)\]\],\s*$', multi, re.M)}
 
     need, layout = Counter(), []
     for name, lines in poems():
@@ -35,7 +39,7 @@ def main():
             continue
         for ch, n in Counter(c for l in lines for c in l if c != " ").items():
             need[ch] = max(need[ch], n)
-        cols, rows = max(len(l) for l in lines), len(lines)
+        cols, rows = max(sum(width.get(c, 1) for c in l) for l in lines), len(lines)
         layout.append((name, math.ceil(cols / mc), math.ceil(rows / mr)))
     for ch in LOWER + LOWER.upper() + OTHER:
         need[ch] = max(need[ch], MIN_EACH)

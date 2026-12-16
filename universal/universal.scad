@@ -8,6 +8,7 @@
 //     many of each character are needed so that every poem in ../poems can be laid.
 //
 // Modes: module | caps | plate | assembled (preview: 2 x 2 modules with caps and a few tiles)
+// mini.scad is a small test print of these same parts.
 
 include <../lib/poesie.scad>
 include <set.scad>
@@ -22,10 +23,11 @@ POEM = [""];
 // flat list of every letter tile, in the order of LETTERS
 // (a character with several Braille cells, like '%', is a tile several columns wide)
 TILES = [for (e = LETTERS) for (k = [1 : e[1]]) expand(e[0])];
+plate_bed = bed;                           // bed for the letter plates
 tile_sx = pitch - tile_gap + 2;            // tile spacing on a plate (2 mm apart)
 tile_sy = tile_d + 2;
-plate_nx = floor((bed[0] + 2) / tile_sx);
-plate_ny = floor((bed[1] + 2) / tile_sy);
+plate_nx = floor((plate_bed[0] + 2) / tile_sx);
+plate_ny = floor((plate_bed[1] + 2) / tile_sy);
 per_plate = plate_nx * plate_ny;
 // first plate slot of every tile; a wide tile that would not fit the rest of a row starts the next one
 function _fit(s, w) = (s % plate_nx) + w > plate_nx ? ceil(s / plate_nx) * plate_nx : s;
@@ -74,13 +76,14 @@ else if (mode == "caps")
         translate([(CAP_ROWS + i) * (cap_w + dovetail[2] + 4), 0, 0]) end_cap(false);
     }
 else if (mode == "plate") letters_plate(plate);
-else {
+else if (mode == "assembled") {
     w = MODULE[0] * pitch; h = mod_y1 - mod_y0;
     for (c = [0 : 1], r = [0 : 1]) translate([c * w, r * h, 0]) color("lightsteelblue") board_module();
     for (r = [0 : 1]) {
         translate([0, r * h, 0]) color("lightsteelblue") end_cap(true);
         translate([2 * w, r * h, 0]) color("lightsteelblue") end_cap(false);
     }
-    for (i = [0 : 6]) translate([(10 + i) * pitch, h + _rows_area(MODULE[1]) - ch_w + clear, floor_h])
+    // SVOBODA across the seam between the two upper modules
+    for (i = [0 : 6]) translate([(MODULE[0] - 3 + i) * pitch, h + _rows_area(MODULE[1]) - ch_w + clear, floor_h])
         tile("SVOBODA"[i]);
 }

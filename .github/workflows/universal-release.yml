@@ -88,7 +88,7 @@ jobs:
       - name: Render the universal set
         shell: pwsh
         run: |
-          ./export_stl.ps1 -Poems universal -WarningVariable warn
+          ./export_stl.ps1 -Poems universal,universal_mini -WarningVariable warn
           if ($warn) { throw "export reported warnings" }
           Get-Content out/universal/info.echo | Select-String UNIVERSAL
 
@@ -98,6 +98,8 @@ jobs:
           name="poesie-universal-${{ steps.version.outputs.version }}"
           mkdir -p "dist/$name"
           cp out/universal/*.stl out/universal/*.3mf out/universal/copies.txt "dist/$name/"
+          mkdir -p "dist/$name/mini"
+          cp out/universal_mini/*.stl out/universal_mini/*.3mf "dist/$name/mini/"
           (cd dist && zip -q -r "$name.zip" "$name")
           ls -l dist
           echo "name=$name" >> "$GITHUB_OUTPUT"
@@ -123,4 +125,4 @@ jobs:
 
           $INFO
 
-          Das Zip enthält alle STLs (Brettmodul, Endkappen, Buchstabenplatten), \`copies.txt\` (wie oft das Brettmodul gedruckt wird) und die PrusaSlicer-Projekte \`universal_1.3mf\` … mit gesetztem Farbwechsel. Details siehe README, Abschnitt „Universal-Set“."
+          Das Zip enthält alle STLs (Brettmodul, Endkappen, Buchstabenplatten), \`copies.txt\` (wie oft das Brettmodul gedruckt wird) und die PrusaSlicer-Projekte \`universal_1.3mf\` … mit gesetztem Farbwechsel. Im Ordner \`mini/\` liegt ein kleiner Testdruck derselben Teile auf einem Bett (\`universal/mini.scad\`). Details siehe README, Abschnitt „Universal-Set“."
