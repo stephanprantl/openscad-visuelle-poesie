@@ -81,6 +81,14 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
   macht das Set kleiner.
 * **Drucken:** `./export_stl.ps1 -Poems universal` schreibt `out/universal/` mit 21 Betten
   (Kappen, 8 × Modul, 12 Buchstabenplatten), verteilt auf `universal_1.3mf` … `universal_3.3mf`.
+* **Testdruck vorab:** `universal/mini.scad` ist ein Mini-Set aus denselben Teilen, nur mit
+  Modulen von 4 Spalten × 2 Zeilen: 4 Module, 2 Paar Endkappen und 16 Testbuchstaben, alles auf
+  einem Bett (ca. 161 × 135 mm). Damit lassen sich vor dem großen Druck die Schwalbenschwänze
+  (links/rechts und vorne/hinten), die Endkappen, das Einrasten der Kacheln auch über eine
+  Modulnaht hinweg (*SVOBODA* über die beiden oberen Module legen) sowie kritische Zeichen
+  (Ž, Ů, W, m, %, Satzzeichen) prüfen. Danach ggf. `clear`, `tile_gap`, `dovetail_clear`,
+  `dot_d` oder `dot_h` in `lib/poesie.scad` anpassen. `./export_stl.ps1 -Poems universal_mini`
+  schreibt `out/universal_mini/universal_mini.3mf`; das Release-Zip enthält es im Ordner `mini/`.
 * **Fertige Dateien:** Bei jeder Änderung am Modell auf `main` rendert GitHub Actions das Set neu
   (`.github/workflows/universal-release.yml`) und legt es als Release `vX.Y.Z` ab: ein Zip mit
   allen STLs, `copies.txt` und den PrusaSlicer-Projekten. Die Version zählt vom letzten `v*`-Tag

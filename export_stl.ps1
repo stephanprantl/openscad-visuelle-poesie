@@ -1,4 +1,4 @@
-# Exports the printable parts of every poem (and the fit test) as STL, plus a PrusaSlicer project:
+# Exports the printable parts of every poem (and the fit test, the universal set and its mini test) as STL, plus a PrusaSlicer project:
 #   out/<poem>/board_<col>_<row>.stl   one file per board segment
 #   out/<poem>/tiles_<n>.stl           one file per tile print plate
 #   out/<poem>/<poem>.3mf              all of them, one PrusaSlicer bed each, with colour changes (make_3mf.py)
@@ -13,7 +13,7 @@ param(
 )
 
 $root = $PSScriptRoot
-$files = Get-ChildItem "$root/poems/*.scad", "$root/test/*.scad" | Where-Object { -not $Poems -or $Poems -contains $_.BaseName }
+$files = Get-ChildItem "$root/poems/*.scad", "$root/test/*.scad" -ErrorAction SilentlyContinue | Where-Object { -not $Poems -or $Poems -contains $_.BaseName }
 
 $files | ForEach-Object -ThrottleLimit $Throttle -Parallel {
     $exe = $using:OpenScad; $split = $using:Split
@@ -69,6 +69,18 @@ if (-not $Poems -or $Poems -contains "universal") {
         "board_module.stl $nm" | Set-Content "$dir/copies.txt"
         Write-Host ("{0,-30} {1} board module(s), end caps, {2} letter plate(s)" -f "universal", $nm, $np)
         $names += "universal"
+    }
+}
+
+# Miniature universal set (universal/mini.scad): a test print of the universal parts, on one bed
+if (-not $Poems -or $Poems -contains "universal_mini") {
+    $dir = "$root/out/universal_mini"
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $log = & $OpenScad --backend=manifold --export-format binstl -o "$dir/universal_mini.stl" "$root/universal/mini.scad" 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0 -or $log -cmatch "ERROR:") { Write-Warning "universal_mini failed:`n$log" }
+    else {
+        Write-Host ("{0,-30} 4 mini board modules, 2 pairs of end caps, test letters on 1 bed" -f "universal_mini")
+        $names += "universal_mini"
     }
 }
 
