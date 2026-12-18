@@ -21,6 +21,11 @@ MODULE = [4, 2];
 // evaluated where the variable was first assigned, before pitch & co. exist.
 bed = [48, 60];
 plate_bed = [240, 200];
+// Braille dots at the top of the Marburg Medium / DIN 32976 range (diameter 1.3-1.6 mm),
+// to feel the difference to the full set. Dot spacing (dot_pitch = 2.5) already matches;
+// the cell spacing stays `pitch`, the tile width, so the tiles still match the real ones.
+dot_d = 1.6;
+dot_h = 0.7;
 MODULES = 4;
 CAP_ROWS = 2;
 LETTERS = [
