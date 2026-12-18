@@ -41,6 +41,32 @@ label_d = 16;         // extra front strip for the title, when LABEL is set
 dovetail = [6, 9, 5]; // neck width, head width, length of the base plate dovetails
 dovetail_clear = 0.15;
 
+/* [Snap fit] */
+// snap = true (so far only ../universal/mini.scad) replaces ridges and dovetails by parts that lock:
+//   - tiles: upright posts at the column boundaries, a rigid lip at the front of the tile and a
+//     spring arm at its back that both catch in a groove in the channel walls. Put the front
+//     edge in first, then press the back down; lift the tile out by its back edge.
+//   - board: split tongues that are pushed into the neighbour horizontally. Their V-shaped flanks
+//     hold the modules level, bumps near the tip keep them from sliding apart.
+// Needs tile_h >= 5.15, floor_h >= 2.45, wall_h >= 2.7.
+snap = false;
+post_w = 1.6;             // posts: width, height above the channel floor
+post_h = 2.2;
+post_y = [[0, 4.8], [13.5, 16.5]];  // from / to, measured from the front wall of the channel
+post_clear = 0.15;        // play per side between post and tile
+groove_z = 1.3;           // catch groove: height above the channel floor, depth
+groove_d = 0.55;
+lip = 0.45;               // how far the rigid front lip reaches into the groove
+catch = 0.3;              // how far the spring arm reaches into the groove = its deflection
+arm_t = 0.9;              // spring arm: thickness, height, slit behind it
+arm_h = 2.2;
+arm_slit = 0.7;
+tongue = [5, 12, 1.4];    // board tongues: width, length, slit width
+tongue_v = 0.5;           // depth of the V along the flanks
+tongue_bump = 0.35;       // height of the bumps = deflection of each half
+tongue_clear = 0.12;
+tongue_pull = 0.15;       // notches sit this much closer to the seam, so the bumps pull it shut
+
 /* [Raised print] */
 font = "Liberation Sans:style=Bold";
 letter_size = 8;
@@ -117,15 +143,54 @@ module braille_dots_cell(dots) {
         }
 }
 
+module tile_block(l) hull() {
+    cube([l, tile_d, tile_h - 0.6]);
+    translate([0.6, 0.6, 0]) cube([l - 1.2, tile_d - 1.2, tile_h]);
+}
+
+// prism along x from a profile in the y-z plane
+module _prism_x(x0, x1, pts) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(pts);
+
+module snap_tile_body(n) {
+    l = n * pitch - tile_gap;
+    ay = tile_d - arm_t;               // front face of the spring arm
+    sy = ay - arm_slit;                // front face of the slit
+    ax = l - (pitch - tile_gap) + 1;   // the arm is fixed left of here, its free end is at x = l
+    roof = arm_h + 0.2;
+    w = post_w / 2 + post_clear;
+    nz = post_h + 0.2;
+    difference() {
+        tile_block(l);
+        // recesses for the posts, with a 45 degree roof so they print without support
+        for (k = [0 : n], p = post_y)
+            translate([k * pitch - tile_gap / 2, p[1] - clear + 0.2, 0]) rotate([90, 0, 0])
+                linear_extrude(p[1] - p[0] + 0.4 + (p[0] == 0 ? 1 : 0))
+                    polygon([[-w, -1], [w, -1], [w, nz], [0, nz + w], [-w, nz]]);
+        // slit that frees the spring arm, and the sloped space above the arm
+        translate([ax, sy, -1]) cube([l, arm_slit, 1 + roof]);
+        _prism_x(ax, l + 1, [[sy, arm_h], [tile_d + 1, arm_h], [tile_d + 1, roof + tile_d + 1 - sy], [sy, roof]]);
+    }
+    // rigid lip at the front of every column
+    a = clear + lip;
+    for (k = [0 : n - 1])
+        _prism_x(k * pitch + w, (k + 1) * pitch - tile_gap - w,
+                 [[eps, groove_z - a - eps], [-a, groove_z], [eps, groove_z + a + eps]]);
+    // catch at the free end of the arm, raised so that it has as little vertical play as the lip
+    b = clear + catch;
+    z = groove_z + lip - catch;
+    _prism_x(l - 1.6, l - 0.2, [[tile_d - eps, z - b - eps], [tile_d + b, z], [tile_d - eps, z + b + eps]]);
+}
+
 module tile_body(n) {
+    if (snap) snap_tile_body(n); else ridge_tile_body(n);
+}
+
+module ridge_tile_body(n) {
     l = n * pitch - tile_gap;
     g = ridge_h + clear / 2;   // groove depth
     difference() {
         // body with 0.6 mm top chamfer
-        hull() {
-            translate([0, 0, 0]) cube([l, tile_d, tile_h - 0.6]);
-            translate([0.6, 0.6, 0]) cube([l - 1.2, tile_d - 1.2, tile_h]);
-        }
+        tile_block(l);
         // V-grooves over the inner ridges, half-grooves (chamfers) at both ends
         for (k = [0 : n])
             translate([k * pitch - tile_gap / 2, -eps, 0])
@@ -196,6 +261,44 @@ module _dovetail(c = 0) {
              [dovetail[2] + c, dovetail[1] / 2 + c], [-eps, dovetail[0] / 2 + c]]);
 }
 
+// Snap-fit tongue along +x, rooted at x = 0 and centred on y = 0. c > 0 gives the pocket for it.
+// Each station is [x, half width]; the V flanks are widest at half the floor height.
+module _tongue(c = 0) {
+    h = tongue[0] / 2; n = tongue[1]; b = tongue_bump;
+    s = c > 0 ? -tongue_pull : 0;
+    st = [[-eps, h + c], [n - 3.6 + s, h + c], [n - 3.6 + b + s, h + b + c], [n - 2.6 + s, h + b + c],
+          [n - 0.6, h - 0.4 + c], [n + 2 * c, h - 0.4 + c]];
+    z0 = c > 0 ? -eps : 0;
+    z1 = c > 0 ? floor_h + eps : floor_h - 0.15;   // one layer below the channel floor
+    m = floor_h / 2; v = 0.7;                      // the V spans m - v .. m + v
+    difference() {
+        for (i = [0 : len(st) - 2]) hull() for (p = [st[i], st[i + 1]])
+            translate([p[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(eps) polygon([
+                [-p[1], z0], [p[1], z0], [p[1], m - v], [p[1] + tongue_v, m], [p[1], m + v], [p[1], z1],
+                [-p[1], z1], [-p[1], m + v], [-p[1] - tongue_v, m], [-p[1], m - v]]);
+        if (c == 0) translate([1.5, -tongue[2] / 2, -1]) cube([n, tongue[2], floor_h + 2]);
+    }
+}
+
+// pocket whose first `roofed` mm lie under a wall: cut 0.3 mm higher, the bridge above may sag
+module _tongue_pocket(roofed) {
+    _tongue(tongue_clear);
+    if (roofed > 0) translate([-eps, -tongue[0] / 2 - tongue_bump - tongue_clear, floor_h - 0.5])
+        cube([roofed + eps, tongue[0] + 2 * (tongue_bump + tongue_clear), 0.8]);
+}
+
+// up to 4 of the items a .. b, evenly spread, both ends included, at least `gap` apart
+function _spread(a, b, gap = 1) = let(n = min(4, floor((b - a) / gap) + 1)) n <= 1 ? [a] : [for (i = [0 : n - 1]) a + round(i * (b - a) / (n - 1))];
+// left/right seam: tongues between the posts of a channel; front/back seam: in the middle of a
+// column, clear of the pockets in the left edge (2 columns) and of the right edge
+function _tongue_ys(nr) = [for (r = _spread(0, nr - 1)) r * row_pitch + (post_y[0][1] + post_y[1][0]) / 2];
+function _tongue_xs(w) = [for (c = _spread(2, w - 2, 2)) (c + 0.5) * pitch];
+
+module _post(x) for (p = post_y)
+    translate([x, p[1], 0]) rotate([90, 0, 0]) linear_extrude(p[1] - p[0] + (p[0] == 0 ? eps : 0))
+        polygon([[-post_w / 2, -eps], [post_w / 2, -eps], [post_w / 2, post_h - 0.4], [post_w / 2 - 0.4, post_h],
+                 [0.4 - post_w / 2, post_h], [-post_w / 2, post_h - 0.4]]);
+
 // Board segment [sc, sr]. Local origin: x = 0 at the segment's first column,
 // y = 0 at the front edge of its lowest channel. Poem row 0 is the top channel.
 module board_segment(sc, sr, cols, rows) {
@@ -224,13 +327,15 @@ module board_segment(sc, sr, cols, rows) {
             }
             // positioning ridges at every column boundary
             for (r = [0 : nr - 1], k = [0 : w])
-                translate([k * pitch, r * row_pitch, floor_h - eps])
+                if (snap) translate([0, r * row_pitch, floor_h]) _post(k * pitch);
+                else translate([k * pitch, r * row_pitch, floor_h - eps])
                     rotate([-90, 0, 0]) linear_extrude(ch_w)
                         polygon([[-ridge_h, 0], [ridge_h, 0], [0, -ridge_h - eps]]);
             // male dovetails on the right and back seams
-            if (!last_c) for (y = _dt_pos(y0, y1))
+            if (!last_c && !snap) for (y = _dt_pos(y0, y1))
                 translate([w * pitch, y, 0]) linear_extrude(floor_h) _dovetail();
-            if (sr > 0) for (x = _dt_pos(x0, x1))
+            if (sr > 0 && snap) for (x = _tongue_xs(w)) translate([x, y1, 0]) rotate(90) _tongue();
+            if (sr > 0 && !snap) for (x = _dt_pos(x0, x1))
                 translate([x, y1, 0]) rotate(90) linear_extrude(floor_h) _dovetail();
             // tactile orientation mark: raised dot in the top-left corner of the whole board
             if (first_c && sr == 0)
@@ -239,14 +344,22 @@ module board_segment(sc, sr, cols, rows) {
         // trim ridges that stick out of the segment
         translate([x1, -50, -1]) cube([50, 1000, 50]);
         translate([x0 - 50, -50, -1]) cube([50, 1000, 50]);
-        // female dovetails on the left and front seams
-        if (!first_c) for (y = _dt_pos(y0, y1))
+        // catch grooves in the channel walls
+        if (snap) for (r = [0 : nr - 1], s = [0, 1])
+            translate([0, r * row_pitch + s * ch_w, floor_h + groove_z]) mirror([0, s, 0])
+                _prism_x(first_c ? 0 : -1, w * pitch + (last_c ? 0 : 1),
+                         [[eps, -groove_d - eps], [-groove_d, 0], [eps, groove_d + eps]]);
+        // female joints on the left and front seams
+        if (!first_c && snap) for (y = _tongue_ys(nr)) translate([0, y, 0]) _tongue_pocket(0);
+        if (!front && snap) for (x = _tongue_xs(w)) translate([x, y0, 0]) rotate(90) _tongue_pocket(border_w + eps);
+        if (!first_c && !snap) for (y = _dt_pos(y0, y1))
             translate([0, y, -eps]) linear_extrude(floor_h + 2 * eps) _dovetail(dovetail_clear);
-        if (!front) for (x = _dt_pos(x0, x1))
+        if (!front && !snap) for (x = _dt_pos(x0, x1))
             translate([x, y0, -eps]) rotate(90) linear_extrude(floor_h + 2 * eps) _dovetail(dovetail_clear);
     }
-    // male dovetails need to be re-added after the trim on the right side
-    if (!last_c) for (y = _dt_pos(y0, y1))
+    // male joints on the right side are added after the trim
+    if (!last_c && snap) for (y = _tongue_ys(nr)) translate([w * pitch, y, 0]) _tongue();
+    if (!last_c && !snap) for (y = _dt_pos(y0, y1))
         translate([w * pitch, y, 0]) linear_extrude(floor_h) _dovetail();
 
     // the title may run across several front segments: draw it whole and clip it to this one

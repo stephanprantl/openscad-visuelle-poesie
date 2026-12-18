@@ -16,6 +16,7 @@ include <set.scad>
 mode = "assembled";  // [assembled, module, caps, plate]
 MODULE = [28, 8];    // columns x rows of one board module (largest that fits `bed`)
 cap_w = 8;           // width of an end cap
+right_cap_w = cap_w; // the right cap holds the pockets, which are longer with snap = true
 
 LABEL = "";
 POEM = [""];
@@ -45,12 +46,14 @@ top = floor_h + wall_h;
 
 module end_cap(left) {
     difference() {
-        translate([left ? -cap_w : 0, mod_y0, 0]) cube([cap_w, mod_y1 - mod_y0, top]);
-        if (!left) for (y = _dt_pos(mod_y0, mod_y1))
+        translate([left ? -cap_w : 0, mod_y0, 0]) cube([left ? cap_w : right_cap_w, mod_y1 - mod_y0, top]);
+        if (!left && snap) for (y = _tongue_ys(MODULE[1])) translate([0, y, 0]) _tongue_pocket(tongue[1] + 2 * tongue_clear);
+        if (!left && !snap) for (y = _dt_pos(mod_y0, mod_y1))
             translate([0, y, -eps]) linear_extrude(floor_h + 2 * eps) _dovetail(dovetail_clear);
     }
     if (left) {
-        for (y = _dt_pos(mod_y0, mod_y1)) linear_extrude(floor_h) translate([0, y]) _dovetail();
+        if (snap) for (y = _tongue_ys(MODULE[1])) translate([0, y, 0]) _tongue();
+        else for (y = _dt_pos(mod_y0, mod_y1)) linear_extrude(floor_h) translate([0, y]) _dovetail();
         // orientation dot on the top end of every left cap: "this is the upper left"
         translate([-cap_w / 2, mod_y1 - border_w, top]) scale([1, 1, 0.5]) sphere(d = 2.6);
     }
