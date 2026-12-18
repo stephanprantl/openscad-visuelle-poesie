@@ -10,14 +10,14 @@ Das Prinzip kommt vom Braille-Scrabble von prowadnica
 in Vertiefungen eines Spielbretts. Weil Havels Gedichte bis zu ~50 Zeichen breit sind, gibt es hier
 statt 25-mm-Feldern ein feines Zeichenraster:
 
-* **Brett:** eine Rinne pro Gedichtzeile. Am Rinnenboden sitzt an jeder Zeichengrenze eine kleine
-  Rippe.
-* **Kachel:** ein Wort oder ein einzelner Buchstabe. Unten hat sie V-Nuten und rastet damit
-  spaltengenau ein. So stimmen senkrechte und diagonale Anordnungen über alle Zeilen hinweg.
+* **Brett:** eine Rinne pro Gedichtzeile. An jeder Zeichengrenze stehen kleine Pfosten.
+* **Kachel:** ein Wort oder ein einzelner Buchstabe. Sie hat unten Aussparungen für die Pfosten und
+  rastet spaltengenau ein. So stimmen senkrechte und diagonale Anordnungen über alle Zeilen hinweg.
 * **Leerstelle:** einfach leere Rinne, die man ertasten kann.
-* **Spaltenbreite:** 8 mm (Braille in Standardmaß: Punkt 1,5 mm, Abstand 2,5 mm).
+* **Spaltenbreite:** 8 mm (Braille: Punkt 1,6 mm, Höhe 0,7 mm, Abstand 2,5 mm; das sind bei
+  Durchmesser und Höhe die Höchstwerte von Marburg Medium / DIN 32976).
 * **Große Bretter:** werden automatisch in druckbare Segmente zerlegt (Bettgröße `bed`), die mit
-  Schwalbenschwänzen verbunden werden.
+  federnden Zungen aneinander einrasten.
 * **Orientierungspunkt:** ein Tastpunkt markiert die Ecke oben links.
 * **Titel:** steht in Druck und Braille auf der vorderen Leiste.
 
@@ -89,37 +89,42 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
   (ca. 205 × 147 mm, knapp 6 Stunden). `./export_stl.ps1 -Poems universal_mini` schreibt
   `out/universal_mini/universal_mini.3mf`; das Release-Zip enthält es im Ordner `mini/`. Maße der
   Rastverbindung und Braille sind dieselben wie im großen Set.
-* **Braillepunkte:** 1,6 mm Durchmesser und 0,7 mm Höhe, also die Höchstwerte von Marburg Medium /
-  DIN 32976 (größer als bei den einzelnen Gedichten).
 * **Passprobe:** `./export_stl.ps1 -Poems universal_mini_fit` schreibt eine kleine Probe daraus
   (ein Stück Brett, zwei Zungen, drei Kacheln mit Schrift und Braille; ca. 50 Minuten, ohne
   Farbwechsel). Damit zuerst prüfen, ob alles richtig einrastet.
-* **Rastverbindung (`snap = true`, im großen und im Mini-Set):** Im ersten Druck hielt das Brett
-  beim Hochheben nicht zusammen, und die Kacheln kippten beim seitlichen Berühren heraus. Deshalb:
-  * **Brett:** Statt der Schwalbenschwänze werden geschlitzte, federnde Zungen waagrecht in das
-    Nachbarteil geschoben, bis sie einrasten. Erst die Module einer Zeile zusammenstecken, dann die
-    Zeilen, dann die linken und rechten, zuletzt die oberen und unteren Randleisten. Zum Trennen
-    gerade auseinanderziehen. An den langen Nähten rastet nur jede zweite Zunge ein, die anderen
-    halten die Teile auf gleicher Höhe; sonst ließen sie sich kaum von Hand trennen.
-  * **Halbe Randleisten:** Das untere und das obere Stück sind nicht vertauschbar. Steht eine Leiste
-    am Ende 2 mm über, gehört sie ans andere Ende.
-  * **Große Bretter** beim Tragen von unten stützen (z. B. auf einer Platte), nicht nur an zwei
-    Enden anheben.
-  * **Kacheln:** Gerade von oben hineindrücken, bis es klickt. Eine bestimmte Kante zuerst ist
-    nicht nötig, die Kachel passt auch um 180° gedreht. Zum Herausnehmen an der Vorder- oder
-    Hinterkante anheben. Pfosten halten die Spalte.
-  * **Nachstellen** in `lib/poesie.scad`: `clear` und `post_clear` (Spiel der Kacheln), `catch` und
-    `catch_out` (Haltekraft der Kacheln), `tongue_preload` (Spiel der Module), `tongue_bump`
-    (Haltekraft der Module).
-  * Teile aus früheren Drucken passen nicht dazu.
 * **Fertige Dateien:** Bei jeder Änderung am Modell auf `main` rendert GitHub Actions das Set neu
   (`.github/workflows/universal-release.yml`) und legt es als Release `vX.Y.Z` ab: ein Zip mit
   allen STLs, `copies.txt` und den PrusaSlicer-Projekten. Die Version zählt vom letzten `v*`-Tag
   aus die Patch-Stelle hoch. Für eine Minor- oder Major-Version den Workflow von Hand starten
   (Actions → *Universal set release* → *Run workflow*, `bump` wählen). Weil dort kein
-  PrusaSlicer läuft, nimmt `make_3mf.py` die Profile aus `prusa_profile.ini` (0,15 mm)
-  und `prusa_profile_020.ini` (0,20 mm). Lokal mit installiertem PrusaSlicer wird die benutzte Datei
-  bei jedem Lauf aufgefrischt.
+  PrusaSlicer läuft, nimmt `make_3mf.py` die Profile aus `prusa_profile.ini`. Lokal mit
+  installiertem PrusaSlicer wird diese Datei bei jedem Lauf aufgefrischt.
+
+## Rastverbindung
+
+Im ersten Druck hielt das Brett beim Hochheben nicht zusammen, und die Kacheln kippten beim
+seitlichen Berühren heraus. Deshalb rasten jetzt alle Teile ein, beim Universal-Set und bei den
+einzelnen Gedichten:
+
+* **Brett:** Statt der Schwalbenschwänze werden geschlitzte, federnde Zungen waagrecht in das
+  Nachbarteil geschoben, bis sie einrasten. Erst die Module einer Zeile zusammenstecken, dann die
+  Zeilen, dann die linken und rechten, zuletzt die oberen und unteren Randleisten. Zum Trennen
+  gerade auseinanderziehen. An den langen Nähten rastet nur jede zweite Zunge ein, die anderen
+  halten die Teile auf gleicher Höhe; sonst ließen sie sich kaum von Hand trennen.
+* **Einzelne Gedichte:** Der Rand gehört schon zu den Brettsegmenten, es gibt keine Randleisten.
+  Erst die Segmente einer Zeile zusammenstecken, dann die Zeilen. Wortkacheln ab 3 Spalten haben an
+  allen vier Ecken eine Raste, kürzere Kacheln zwei.
+* **Halbe Randleisten (Universal-Set):** Das untere und das obere Stück sind nicht vertauschbar.
+  Steht eine Leiste am Ende 2 mm über, gehört sie ans andere Ende.
+* **Große Bretter** beim Tragen von unten stützen (z. B. auf einer Platte), nicht nur an zwei
+  Enden anheben.
+* **Kacheln:** Gerade von oben hineindrücken, bis es klickt. Eine bestimmte Kante zuerst ist
+  nicht nötig, die Kachel passt auch um 180° gedreht. Zum Herausnehmen an der Vorder- oder
+  Hinterkante anheben. Pfosten halten die Spalte.
+* **Nachstellen** in `lib/poesie.scad`: `clear` und `post_clear` (Spiel der Kacheln), `catch` und
+  `catch_out` (Haltekraft der Kacheln), `tongue_preload` (Spiel der Module), `tongue_bump`
+  (Haltekraft der Module).
+* Teile aus früheren Drucken passen nicht dazu.
 
 ## Rendern / Exportieren
 
@@ -144,14 +149,13 @@ openscad -o p0_raised.stl -D 'mode="plate"' -D 'part="raised"' poems/svoboda.sca
   PrusaSlicer-Druckbett (ab PrusaSlicer 2.9). Die Bretter kommen zuerst, dann die Kacheln.
   PrusaSlicer zeigt höchstens 9 Betten. Größere Sätze werden deshalb auf `<gedicht>_1.3mf`,
   `<gedicht>_2.3mf` … aufgeteilt (`MAX_BEDS` in `make_3mf.py`).
-* **Profile:** „Original Prusa i3 MK3S & MK3S+“, „Prusament PLA“ (weiß) und „0.15mm QUALITY @MK3“,
-  beim Universal- und Mini-Set „0.20mm QUALITY @MK3“ (damit wurde die Rastverbindung erprobt).
+* **Profile:** „Original Prusa i3 MK3S & MK3S+“, „0.20mm QUALITY @MK3“, „Prusament PLA“ (weiß).
   Die Profile stehen oben in `make_3mf.py`.
 * **Farbwechsel:** Auf jedem Bett mit erhabener Schrift, Braille, Titel oder Orientierungspunkt
-  wird bei Z = 4,25 mm (Universal- und Mini-Set: 5,4 mm) ein Farbwechsel (M600) auf Schwarz gesetzt.
-* **Schichtgrenze:** Körper und Brettoberfläche enden bei 4,1 mm (0,2 + 26 × 0,15 mm). Der Wechsel
-  liegt deshalb genau auf einer Schichtgrenze. Wer `tile_h`, `floor_h` oder `wall_h` ändert, muss
-  `BODY_TOP` bzw. `BODY_TOPS` in `make_3mf.py` anpassen.
+  wird bei Z = 5,4 mm ein Farbwechsel (M600) auf Schwarz gesetzt.
+* **Schichtgrenze:** Körper und Brettoberfläche sind 5,15 mm hoch und enden mit der Schicht bei
+  5,2 mm. Der Wechsel liegt auf der nächsten Schicht. Wer `tile_h`, `floor_h` oder `wall_h` ändert,
+  muss `BODY_TOP` in `make_3mf.py` anpassen.
 * **Bettgröße:** `bed = [240, 200]` passt zum MK3S+ (250 × 210 mm).
 
 ## Hinweise

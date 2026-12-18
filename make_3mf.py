@@ -17,38 +17,29 @@ OUT = os.path.join(ROOT, "out")
 PRUSA = r"C:\Program Files\Prusa3D\PrusaSlicer\prusa-slicer-console.exe"
 PRINTER = "Original Prusa i3 MK3S & MK3S+"
 FILAMENT = "Prusament PLA"
-# layer height -> print profile, snapshot of the printer, print and filament profile
-PROFILES = {0.15: ("0.15mm QUALITY @MK3", os.path.join(ROOT, "prusa_profile.ini")),
-            0.2: ("0.20mm QUALITY @MK3", os.path.join(ROOT, "prusa_profile_020.ini"))}
+PRINT = "0.20mm QUALITY @MK3"       # the snap fit was tried out with this layer height
+PROFILE = os.path.join(ROOT, "prusa_profile.ini")   # snapshot of the three profiles above
 MAX_BEDS = 9            # PrusaSlicer shows at most 9 beds per project
-BODY_TOP = 4.1         # tile_h = floor_h + wall_h in lib/poesie.scad
-SNAP_SETS = ("universal", "universal_mini", "universal_mini_fit")
-BODY_TOPS = {n: 5.15 for n in SNAP_SETS}   # sets that override tile_h
-FIRST_LAYER, LAYER = 0.2, 0.15
-LAYERS = {n: 0.2 for n in SNAP_SETS}       # sets with another layer height: the snap fit was tried out with 0.2
+BODY_TOP = 5.15         # tile_h = floor_h + wall_h in lib/poesie.scad
+FIRST_LAYER, LAYER = 0.2, 0.2
 ONE_COLOUR = {"universal_mini_fit"}    # sets printed without a colour change
 BODY_COLOUR, TEXT_COLOUR = "#FFFFFF", "#000000"
 
 
-def layer_of(name):
-    return LAYERS.get(name, LAYER)
-
-
 # ------------------------------------------------------------------ config
 
-def load_config(layer):
+def load_config():
     # With PrusaSlicer installed, read the profiles from it and refresh the snapshot;
     # without it (e.g. in CI), use that snapshot.
-    print_profile, snapshot = PROFILES[layer]
     if os.path.exists(PRUSA):
         ini = os.path.join(tempfile.mkdtemp(), "config.ini")
         subprocess.run([PRUSA, "--datadir", os.path.join(os.environ["APPDATA"], "PrusaSlicer"),
-                        "--printer-profile", PRINTER, "--print-profile", print_profile, "--material-profile", FILAMENT,
+                        "--printer-profile", PRINTER, "--print-profile", PRINT, "--material-profile", FILAMENT,
                         "--save", ini], check=True, capture_output=True)
         lines = [l for l in open(ini, encoding="utf-8") if " = " in l and not l.startswith("#")]
-        open(snapshot, "w", encoding="utf-8", newline="\n").writelines(lines)
+        open(PROFILE, "w", encoding="utf-8", newline="\n").writelines(lines)
     cfg = {}
-    for line in open(snapshot, encoding="utf-8"):
+    for line in open(PROFILE, encoding="utf-8"):
         if " = " in line and not line.startswith("#"):
             k, v = line.rstrip("\n").split(" = ", 1)
             cfg[k] = v
@@ -131,21 +122,21 @@ RELS = """<?xml version="1.0" encoding="UTF-8"?>
 </Relationships>"""
 
 
-def colour_change_z(body_top, layer):
+def colour_change_z():
     # first layer that lies completely above the body
     z = FIRST_LAYER
-    while z < body_top - 1e-6:
-        z += layer
-    return round(z + layer, 4)
+    while z < BODY_TOP - 1e-6:
+        z += LAYER
+    return round(z + LAYER, 4)
 
 
-def custom_gcode_xml(beds_with_change, cfg, body_top, layer):
+def custom_gcode_xml(beds_with_change, cfg):
     gcode = cfg.get("color_change_gcode", "M600")
     blocks = []
     for bed in sorted(set([0]) | set(beds_with_change)):   # bed 0 is always written
         codes = ""
         if bed in beds_with_change:
-            codes = (f'<code print_z="{colour_change_z(body_top, layer)}" type="0" extruder="1" color="{TEXT_COLOUR}" '
+            codes = (f'<code print_z="{colour_change_z()}" type="0" extruder="1" color="{TEXT_COLOUR}" '
                      f'extra="" gcode="{gcode}"/>\n')
         blocks.append(f'<custom_gcodes_per_print_z bed_idx="{bed}">\n{codes}<mode value="SingleExtruder"/>\n'
                       f'</custom_gcodes_per_print_z>')
@@ -168,8 +159,6 @@ def make_project(folder, cfg):
         for line in open(os.path.join(folder, "copies.txt"), encoding="utf-8"):
             if line.split():
                 copies[line.split()[0]] = int(line.split()[1])
-    body_top = BODY_TOPS.get(os.path.basename(folder), BODY_TOP)
-    layer = layer_of(os.path.basename(folder))
     x0, y0, x1, y1 = bed_size(cfg)
     w, h = x1 - x0, y1 - y0
     meshes = {}
@@ -178,7 +167,7 @@ def make_project(folder, cfg):
         xs, ys, zs = zip(*verts)
         cx, cy, z0 = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
         verts = [(x - cx, y - cy, z - z0) for x, y, z in verts]     # centre the object on its origin
-        meshes[f] = (verts, tris, max(zs) - z0 > body_top + 0.05 and os.path.basename(folder) not in ONE_COLOUR)
+        meshes[f] = (verts, tris, max(zs) - z0 > BODY_TOP + 0.05 and os.path.basename(folder) not in ONE_COLOUR)
     beds = [f for f in stls for _ in range(copies.get(f, 1))]
 
     # PrusaSlicer shows at most MAX_BEDS beds: split larger sets into <name>_1.3mf, <name>_2.3mf, ...
@@ -207,16 +196,16 @@ def make_project(folder, cfg):
             z.writestr("3D/3dmodel.model", model_xml(objects))
             z.writestr("Metadata/Slic3r_PE.config",
                        "; generated by PrusaSlicer 2.9.7\n" + "".join(f"; {k} = {v}\n" for k, v in cfg.items()))
-            z.writestr("Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml", custom_gcode_xml(changes, cfg, body_top, layer))
+            z.writestr("Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml", custom_gcode_xml(changes, cfg))
         result.append((file, len(group), changes))
     return result
 
 
 def main():
     names = sys.argv[1:] or sorted(d for d in os.listdir(OUT) if os.path.isdir(os.path.join(OUT, d)))
-    cfgs = {l: load_config(l) for l in sorted({layer_of(n) for n in names})}
+    cfg = load_config()
     with ProcessPoolExecutor() as pool:
-        for res in pool.map(make_project, [os.path.join(OUT, n) for n in names], [cfgs[layer_of(n)] for n in names]):
+        for res in pool.map(make_project, [os.path.join(OUT, n) for n in names], [cfg] * len(names)):
             for file, n, changes in res or []:
                 print(f"{file:36s} {n} bed(s), colour change on bed(s) {changes}", flush=True)
 

@@ -1,9 +1,8 @@
 // Universal set: one print run that can build every poem (and new ones).
 //
-//   - Board: identical modules of MODULE columns x rows that snap together (snap = true in
-//     ../lib/poesie.scad) in any arrangement (e.g. 2 x 4 for Potouchlost, 3 x 1 for Rozvíjené
-//     umění, 1 x 5 for Ideálně zorganizované umění). Channels run open through the left/right
-//     seams, so a line can span several modules.
+//   - Board: identical modules of MODULE columns x rows that snap together in any arrangement
+//     (e.g. 2 x 4 for Potouchlost, 3 x 1 for Rozvíjené umění, 1 x 5 for Ideálně zorganizované
+//     umění). Channels run open through the left/right seams, so a line can span several modules.
 //   - Borders: close the board on all four sides and make it a full rectangle. A whole side is too
 //     long for the printer, so it is made of pieces that are offset by half a module: a half at
 //     each end (top and bottom: with the corner) and a full one across every module seam.
@@ -25,18 +24,6 @@ right_cap_w = 15;    // width of the right and top border, which hold the pocket
 split_borders = true;  // borders in pieces (false: one piece per side, if it fits the bed)
 piece_gap = 0.1;     // each border piece ends this much before the middle of the module
 
-// Sizes of the snap fit, as tried out with mini.scad
-snap = true;
-floor_h = 2.45;
-wall_h = 2.7;
-tile_h = 5.15;       // = floor_h + wall_h; BODY_TOPS in ../make_3mf.py must match
-wall_w = 2;          // catch grooves on both sides
-clear = 0.15;
-// Braille dots at the top of the Marburg Medium / DIN 32976 range (diameter 1.3-1.6 mm).
-// Dot spacing (dot_pitch = 2.5) already matches; the cell spacing is `pitch`, the tile width.
-dot_d = 1.6;
-dot_h = 0.7;
-
 LABEL = "";
 POEM = [""];
 
@@ -56,7 +43,7 @@ SLOTS = [for (i = 0, s = _fit(0, len(TILES[0])); i < len(TILES);
 n_plates = floor(SLOTS[len(SLOTS) - 1] / per_plate) + 1;
 
 // a middle segment of a 3 x 3 board is exactly a module: open left/right,
-// male dovetails right + back, female left + front, own walls front and back
+// tongues right + back, pockets left + front, own walls front and back
 module board_module() board_segment(1, 1, 3 * MODULE[0], 3 * MODULE[1]);
 
 mod_y0 = -border_w;
@@ -65,8 +52,6 @@ top = floor_h + wall_h;
 
 mod_w = MODULE[0] * pitch;
 mod_h = mod_y1 - mod_y0;
-
-module _border_tongues(ps) for (i = [0 : len(ps) - 1]) translate([ps[i], 0, 0]) rotate(90) _tongue(b = _bump(i, len(ps)));
 
 // left or right border of a board n modules high
 module end_cap(left, n = 1) {

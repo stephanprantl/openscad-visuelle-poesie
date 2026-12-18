@@ -15,7 +15,7 @@ on:
       - "export_stl.ps1"
       - "make_3mf.py"
       - "make_universal.py"
-      - "prusa_profile*.ini"
+      - "prusa_profile.ini"
       - ".github/workflows/universal-release.yml"
   pull_request:
     paths:
@@ -25,7 +25,7 @@ on:
       - "export_stl.ps1"
       - "make_3mf.py"
       - "make_universal.py"
-      - "prusa_profile*.ini"
+      - "prusa_profile.ini"
       - ".github/workflows/universal-release.yml"
   workflow_dispatch:
     inputs:

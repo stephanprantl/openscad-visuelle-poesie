@@ -20,6 +20,7 @@ $files | ForEach-Object -ThrottleLimit $Throttle -Parallel {
     $name = $_.BaseName; $src = $_.FullName
     $dir = Join-Path $using:root "out/$name"
     New-Item -ItemType Directory -Force $dir | Out-Null
+    Remove-Item (Join-Path $dir "*.stl")   # make_3mf.py takes every STL in the folder, so drop old parts
     function Export-Part($file, [string[]]$defs) {
         $a = @("--backend=manifold", "--export-format", "binstl", "-o", (Join-Path $dir $file))
         foreach ($d in $defs) { $a += @("-D", $d) }
