@@ -42,12 +42,13 @@ dovetail = [6, 9, 5]; // neck width, head width, length of the base plate doveta
 dovetail_clear = 0.15;
 
 /* [Snap fit] */
-// snap = true (so far only ../universal/mini.scad) replaces ridges and dovetails by parts that lock:
+// snap = true (the universal set, ../universal/universal.scad) replaces ridges and dovetails by parts that lock:
 //   - tiles: upright posts at the column boundaries, and a spring arm at the front and at the
 //     back of the tile that catch in grooves in the channel walls. Just press the tile straight
 //     down; it is symmetrical, so it also goes in turned by 180 degrees. Lift it by either end.
 //   - board: split tongues that are pushed into the neighbour horizontally. Their V-shaped flanks
-//     hold the modules level, bumps near the tip keep them from sliding apart.
+//     hold the modules level, bumps near the tip keep them from sliding apart. Along a long seam
+//     only every other tongue has bumps, or the modules could not be pulled apart by hand.
 // Needs tile_h >= 5.15, floor_h >= 2.45, wall_h >= 2.7.
 snap = false;
 post_w = 1.6;             // posts: width, height above the channel floor
@@ -267,9 +268,9 @@ module _dovetail(c = 0) {
 }
 
 // Snap-fit tongue along +x, rooted at x = 0 and centred on y = 0. c > 0 gives the pocket for it.
-// Each station is [x, half width]; the V flanks are widest at half the floor height.
-module _tongue(c = 0) {
-    h = tongue[0] / 2; n = tongue[1]; b = tongue_bump;
+// Each station is [x, half width]; the V flanks are widest at half the floor height. b = bump height.
+module _tongue(c = 0, b = tongue_bump) {
+    h = tongue[0] / 2; n = tongue[1];
     s = c > 0 ? tongue_pull : 0;
     p = c > 0 ? c : tongue_clear + tongue_preload;       // offset towards the tip (male: splayed halves)
     st = [[-eps, h + c], [1.5, h + c], [n - 3.6 + s, h + p], [n - 3.6 + b + s, h + b + p], [n - 2.6 + s, h + b + p],
@@ -297,12 +298,15 @@ module _tongue_pocket(roofed) {
         cube([roofed + eps, tongue[0] + 2 * (tongue_bump + tongue_clear), 0.8]);
 }
 
-// up to 4 of the items a .. b, evenly spread, both ends included, at least `gap` apart
-function _spread(a, b, gap = 1) = let(n = min(4, floor((b - a) / gap) + 1)) n <= 1 ? [a] : [for (i = [0 : n - 1]) a + round(i * (b - a) / (n - 1))];
+// up to 8 of the items a .. b, evenly spread, both ends included, at least `gap` apart
+function _spread(a, b, gap = 1) = let(n = min(8, floor((b - a) / gap) + 1)) n <= 1 ? [a] : [for (i = [0 : n - 1]) a + round(i * (b - a) / (n - 1))];
 // left/right seam: tongues between the posts of a channel; front/back seam: in the middle of a
 // column, clear of the pockets in the left edge (2 columns) and of the right edge
 function _tongue_ys(nr) = [for (r = _spread(0, nr - 1)) r * row_pitch + (post_y[0][1] + post_y[1][0]) / 2];
 function _tongue_xs(w) = [for (c = _spread(2, w - 2, 2)) (c + 0.5) * pitch];
+// bump height of tongue i of n: all of them on a short seam; on a long one every other, symmetrical
+// from both ends (o.o..o.o)
+function _bump(i, n) = n <= 4 || (i < n / 2 ? i : n - 1 - i) % 2 == 0 ? tongue_bump : 0;
 
 module _post(x) for (p = post_y)
     translate([x, p[1], 0]) rotate([90, 0, 0]) linear_extrude(p[1] - p[0])
@@ -344,7 +348,8 @@ module board_segment(sc, sr, cols, rows) {
             // male dovetails on the right and back seams
             if (!last_c && !snap) for (y = _dt_pos(y0, y1))
                 translate([w * pitch, y, 0]) linear_extrude(floor_h) _dovetail();
-            if (sr > 0 && snap) for (x = _tongue_xs(w)) translate([x, y1, 0]) rotate(90) _tongue();
+            if (sr > 0 && snap) let(xs = _tongue_xs(w)) for (i = [0 : len(xs) - 1])
+                translate([xs[i], y1, 0]) rotate(90) _tongue(b = _bump(i, len(xs)));
             if (sr > 0 && !snap) for (x = _dt_pos(x0, x1))
                 translate([x, y1, 0]) rotate(90) linear_extrude(floor_h) _dovetail();
             // tactile orientation mark: raised dot in the top-left corner of the whole board
@@ -371,7 +376,8 @@ module board_segment(sc, sr, cols, rows) {
             translate([x, y0, -eps]) rotate(90) linear_extrude(floor_h + 2 * eps) _dovetail(dovetail_clear);
     }
     // male joints on the right side are added after the trim
-    if (!last_c && snap) for (y = _tongue_ys(nr)) translate([w * pitch, y, 0]) _tongue();
+    if (!last_c && snap) let(ys = _tongue_ys(nr)) for (i = [0 : len(ys) - 1])
+        translate([w * pitch, ys[i], 0]) _tongue(b = _bump(i, len(ys)));
     if (!last_c && !snap) for (y = _dt_pos(y0, y1))
         translate([w * pitch, y, 0]) linear_extrude(floor_h) _dovetail();
 

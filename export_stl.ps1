@@ -47,7 +47,7 @@ $files | ForEach-Object -ThrottleLimit $Throttle -Parallel {
     Write-Host ("{0,-30} {1} board segment(s), {2} tile plate(s)" -f $name, ($nx * $ny), $np)
 }
 
-# Universal set (universal/universal.scad): board module (printed MODULES times), end caps, letter plates
+# Universal set (universal/universal.scad): board module (printed MODULES times), border plates, letter plates
 $names = @($files | ForEach-Object { $_.BaseName })
 if (-not $Poems -or $Poems -contains "universal") {
     & python -X utf8 "$root/make_universal.py"
@@ -55,10 +55,12 @@ if (-not $Poems -or $Poems -contains "universal") {
     New-Item -ItemType Directory -Force $dir | Out-Null
     & $OpenScad -o "$dir/info.echo" $src 2>&1 | Out-Null
     $info = Get-Content "$dir/info.echo" -Raw
-    if ($info -notmatch 'UNIVERSAL: (\d+) module.*on (\d+) plate') { Write-Warning "universal: no UNIVERSAL info" }
+    if ($info -notmatch 'UNIVERSAL: (\d+) module.* (\d+) border plate.*on (\d+) plate') { Write-Warning "universal: no UNIVERSAL info" }
     else {
-        $nm = [int]$Matches[1]; $np = [int]$Matches[2]
-        $parts = @(@{ f = "board_module.stl"; d = @('mode="module"') }, @{ f = "board_caps.stl"; d = @('mode="caps"') })
+        $nm = [int]$Matches[1]; $nb = [int]$Matches[2]; $np = [int]$Matches[3]
+        Remove-Item "$dir/*.stl"   # make_3mf.py takes every STL in the folder, so drop parts of an older version
+        $parts = @(@{ f = "board_module.stl"; d = @('mode="module"') })
+        $parts += 0..($nb - 1) | ForEach-Object { @{ f = "board_borders_$_.stl"; d = @('mode="borders"', "plate=$_") } }
         $parts += 0..($np - 1) | ForEach-Object { @{ f = "tiles_$_.stl"; d = @('mode="plate"', "plate=$_") } }
         $parts | ForEach-Object -ThrottleLimit $Throttle -Parallel {
             $a = @("--backend=manifold", "--export-format", "binstl", "-o", (Join-Path $using:dir $_.f))
@@ -67,7 +69,7 @@ if (-not $Poems -or $Poems -contains "universal") {
             if ($LASTEXITCODE -ne 0 -or $log -cmatch "ERROR:") { Write-Warning "universal/$($_.f) failed:`n$log" }
         }
         "board_module.stl $nm" | Set-Content "$dir/copies.txt"
-        Write-Host ("{0,-30} {1} board module(s), end caps, {2} letter plate(s)" -f "universal", $nm, $np)
+        Write-Host ("{0,-30} {1} board module(s), {2} border plate(s), {3} letter plate(s)" -f "universal", $nm, $nb, $np)
         $names += "universal"
     }
 }
