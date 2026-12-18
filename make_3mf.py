@@ -21,7 +21,7 @@ PRINT = "0.15mm QUALITY @MK3"
 FILAMENT = "Prusament PLA"
 MAX_BEDS = 9            # PrusaSlicer shows at most 9 beds per project
 BODY_TOP = 4.1         # tile_h = floor_h + wall_h in lib/poesie.scad
-BODY_TOPS = {"universal_mini": 5.15}   # sets that override tile_h
+BODY_TOPS = {"universal_mini": 5.15, "universal_mini_fit": 5.15}   # sets that override tile_h
 FIRST_LAYER, LAYER = 0.2, 0.15
 BODY_COLOUR, TEXT_COLOUR = "#FFFFFF", "#000000"
 

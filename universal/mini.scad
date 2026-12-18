@@ -14,11 +14,12 @@
 //   tiles too tight / loose: clear, post_clear; click too hard / weak: catch
 //   modules too tight / loose: tongue_clear; they pull apart too hard / easily: tongue_bump
 //
-// Modes: test (everything on one bed) | assembled | module | caps | plate
+// Modes: test (everything on one bed) | fit (small sample: one piece of board, both kinds of
+//        tongue, two tiles; add part="body" for a print without colour change) | assembled | module | caps | plate
 
 include <universal.scad>
 
-mode = "test";  // [test, assembled, module, caps, plate]
+mode = "test";  // [test, fit, assembled, module, caps, plate]
 MODULE = [6, 2];
 // universal.scad cuts a module out of a 3 x 3 board; this bed makes that board's segments
 // exactly MODULE (checked by the assert there). Plain numbers: an overridden value is
@@ -63,4 +64,20 @@ if (mode == "test") {
             translate([0, tongue[1] + 3, 0]) edge_cap(true, 2 * i - 1);
         }
     translate([0, 2 * mod_dy + 2, 0]) letters_plate(0);
+}
+
+if (mode == "fit") {
+    intersection() {                       // 3 columns x 1 row with a left and a front pocket
+        board_module();
+        translate([0, mod_y0, 0]) cube([3 * pitch + post_w / 2, border_w + row_pitch, 50]);
+    }
+    translate([-tongue[1] - 4, 0, 0]) intersection() {      // end cap with one tongue
+        end_cap(true);
+        translate([-cap_w, mod_y0, 0]) cube([50, border_w + row_pitch, 50]);
+    }
+    translate([0, mod_y0 - tongue[1] - 4, 0]) intersection() {   // bottom border with one tongue
+        edge_cap(false);
+        translate([2 * pitch - 4, -cap_w, 0]) cube([pitch + 8, 50, 50]);
+    }
+    for (i = [0, 1]) translate([3 * pitch + 4 + i * tile_sx, 0, 0]) tile(["A", "O"][i]);
 }
