@@ -23,6 +23,7 @@ MAX_BEDS = 9            # PrusaSlicer shows at most 9 beds per project
 BODY_TOP = 4.1         # tile_h = floor_h + wall_h in lib/poesie.scad
 BODY_TOPS = {"universal_mini": 5.15, "universal_mini_fit": 5.15}   # sets that override tile_h
 FIRST_LAYER, LAYER = 0.2, 0.15
+ONE_COLOUR = {"universal_mini_fit"}    # sets printed without a colour change
 BODY_COLOUR, TEXT_COLOUR = "#FFFFFF", "#000000"
 
 
@@ -168,7 +169,7 @@ def make_project(folder, cfg):
         xs, ys, zs = zip(*verts)
         cx, cy, z0 = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
         verts = [(x - cx, y - cy, z - z0) for x, y, z in verts]     # centre the object on its origin
-        meshes[f] = (verts, tris, max(zs) - z0 > body_top + 0.05)
+        meshes[f] = (verts, tris, max(zs) - z0 > body_top + 0.05 and os.path.basename(folder) not in ONE_COLOUR)
     beds = [f for f in stls for _ in range(copies.get(f, 1))]
 
     # PrusaSlicer shows at most MAX_BEDS beds: split larger sets into <name>_1.3mf, <name>_2.3mf, ...

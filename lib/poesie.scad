@@ -43,29 +43,33 @@ dovetail_clear = 0.15;
 
 /* [Snap fit] */
 // snap = true (so far only ../universal/mini.scad) replaces ridges and dovetails by parts that lock:
-//   - tiles: upright posts at the column boundaries, a rigid lip at the front of the tile and a
-//     spring arm at its back that both catch in a groove in the channel walls. Put the front
-//     edge in first, then press the back down; lift the tile out by its back edge.
+//   - tiles: upright posts at the column boundaries, and a spring arm at the front and at the
+//     back of the tile that catch in grooves in the channel walls. Just press the tile straight
+//     down; it is symmetrical, so it also goes in turned by 180 degrees. Lift it by either end.
 //   - board: split tongues that are pushed into the neighbour horizontally. Their V-shaped flanks
 //     hold the modules level, bumps near the tip keep them from sliding apart.
 // Needs tile_h >= 5.15, floor_h >= 2.45, wall_h >= 2.7.
 snap = false;
 post_w = 1.6;             // posts: width, height above the channel floor
-post_h = 2.2;
-post_y = [[0, 4.8], [13.5, 16.5]];  // from / to, measured from the front wall of the channel
+post_h = 2.6;
+post_y = [[3.3, 6.3], [13.5, 16.5]];  // from / to, measured from the front wall of the channel
 post_clear = 0.15;        // play per side between post and tile
-groove_z = 1.3;           // catch groove: height above the channel floor, depth
-groove_d = 0.55;
-lip = 0.45;               // how far the rigid front lip reaches into the groove
-catch = 0.3;              // how far the spring arm reaches into the groove = its deflection
-arm_t = 0.9;              // spring arm: thickness, height, slit behind it
+groove_d = 0.55;          // depth of the catch grooves
+catch = 0.3;              // how far the spring arms reach into the grooves = their deflection
+catch_z = 1.5;            // height of the tip of the catch above the channel floor
+catch_in = 30;            // faces of the catch, degrees from vertical: ramp for pressing in (small =
+catch_out = 55;           // easy), face that holds the tile (large = strong)
+catch_play = 0.12;        // vertical play of a seated tile
+arm_t = 0.9;              // spring arms: thickness, height, slit behind them
 arm_h = 2.2;
 arm_slit = 0.7;
 tongue = [5, 12, 1.4];    // board tongues: width, length, slit width
 tongue_v = 0.5;           // depth of the V along the flanks
 tongue_bump = 0.35;       // height of the bumps = deflection of each half
 tongue_clear = 0.12;
-tongue_pull = 0.15;       // notches sit this much closer to the seam, so the bumps pull it shut
+tongue_preload = 0.1;     // the halves are splayed to press into the pocket by this much: no play
+tongue_relief = 0.1;      // flat parts of the flanks stay this much back, so only the V touches
+tongue_pull = 0.1;        // notches sit this much deeper than the bumps, which pulls the seam shut
 
 /* [Raised print] */
 font = "Liberation Sans:style=Bold";
@@ -151,6 +155,12 @@ module tile_block(l) hull() {
 // prism along x from a profile in the y-z plane
 module _prism_x(x0, x1, pts) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(pts);
 
+// the back end of a tile as given, and the same turned by 180 degrees for the front end
+module _both_ends(l) {
+    children();
+    translate([l, tile_d, 0]) rotate(180) children();
+}
+
 module snap_tile_body(n) {
     l = n * pitch - tile_gap;
     ay = tile_d - arm_t;               // front face of the spring arm
@@ -164,21 +174,16 @@ module snap_tile_body(n) {
         // recesses for the posts, with a 45 degree roof so they print without support
         for (k = [0 : n], p = post_y)
             translate([k * pitch - tile_gap / 2, p[1] - clear + 0.2, 0]) rotate([90, 0, 0])
-                linear_extrude(p[1] - p[0] + 0.4 + (p[0] == 0 ? 1 : 0))
+                linear_extrude(p[1] - p[0] + 0.4)
                     polygon([[-w, -1], [w, -1], [w, nz], [0, nz + w], [-w, nz]]);
-        // slit that frees the spring arm, and the sloped space above the arm
-        translate([ax, sy, -1]) cube([l, arm_slit, 1 + roof]);
-        _prism_x(ax, l + 1, [[sy, arm_h], [tile_d + 1, arm_h], [tile_d + 1, roof + tile_d + 1 - sy], [sy, roof]]);
+        // slits that free the spring arms, and the sloped space above them
+        _both_ends(l) translate([ax, sy, -1]) cube([l, arm_slit, 1 + roof]);
+        _both_ends(l) _prism_x(ax, l + 1, [[sy, arm_h], [tile_d + 1, arm_h], [tile_d + 1, roof + tile_d + 1 - sy], [sy, roof]]);
     }
-    // rigid lip at the front of every column
-    a = clear + lip;
-    for (k = [0 : n - 1])
-        _prism_x(k * pitch + w, (k + 1) * pitch - tile_gap - w,
-                 [[eps, groove_z - a - eps], [-a, groove_z], [eps, groove_z + a + eps]]);
-    // catch at the free end of the arm, raised so that it has as little vertical play as the lip
+    // catches at the free ends of the arms
     b = clear + catch;
-    z = groove_z + lip - catch;
-    _prism_x(l - 1.6, l - 0.2, [[tile_d - eps, z - b - eps], [tile_d + b, z], [tile_d - eps, z + b + eps]]);
+    _both_ends(l) _prism_x(l - 1.6, l - 0.2, [[tile_d - eps, catch_z - b / tan(catch_in)], [tile_d + b, catch_z],
+                                              [tile_d - eps, catch_z + b / tan(catch_out)]]);
 }
 
 module tile_body(n) {
@@ -265,17 +270,22 @@ module _dovetail(c = 0) {
 // Each station is [x, half width]; the V flanks are widest at half the floor height.
 module _tongue(c = 0) {
     h = tongue[0] / 2; n = tongue[1]; b = tongue_bump;
-    s = c > 0 ? -tongue_pull : 0;
-    st = [[-eps, h + c], [n - 3.6 + s, h + c], [n - 3.6 + b + s, h + b + c], [n - 2.6 + s, h + b + c],
-          [n - 0.6, h - 0.4 + c], [n + 2 * c, h - 0.4 + c]];
+    s = c > 0 ? tongue_pull : 0;
+    p = c > 0 ? c : tongue_clear + tongue_preload;       // offset towards the tip (male: splayed halves)
+    st = [[-eps, h + c], [1.5, h + c], [n - 3.6 + s, h + p], [n - 3.6 + b + s, h + b + p], [n - 2.6 + s, h + b + p],
+          [n - 0.6, h - 0.4 + p], [n + 2 * c, h - 0.4 + p]];
+    f = c > 0 ? 0 : tongue_relief;
     z0 = c > 0 ? -eps : 0;
     z1 = c > 0 ? floor_h + eps : floor_h - 0.15;   // one layer below the channel floor
-    m = floor_h / 2; v = 0.7;                      // the V spans m - v .. m + v
+    m = floor_h / 2; v = 0.7 * (1 + f / tongue_v); // the V spans m - v .. m + v
     difference() {
-        for (i = [0 : len(st) - 2]) hull() for (p = [st[i], st[i + 1]])
-            translate([p[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(eps) polygon([
-                [-p[1], z0], [p[1], z0], [p[1], m - v], [p[1] + tongue_v, m], [p[1], m + v], [p[1], z1],
-                [-p[1], z1], [-p[1], m + v], [-p[1] - tongue_v, m], [-p[1], m - v]]);
+        // flat part and V are separate hulls, one hull would flatten the V
+        for (i = [0 : len(st) - 2], flat = [true, false]) hull() for (p = [st[i], st[i + 1]]) {
+            y = p[1] - f;
+            translate([p[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(eps) polygon(flat
+                ? [[-y, z0], [y, z0], [y, z1], [-y, z1]]
+                : [[-y, m - v], [y, m - v], [p[1] + tongue_v, m], [y, m + v], [-y, m + v], [-p[1] - tongue_v, m]]);
+        }
         if (c == 0) translate([1.5, -tongue[2] / 2, -1]) cube([n, tongue[2], floor_h + 2]);
     }
 }
@@ -295,7 +305,7 @@ function _tongue_ys(nr) = [for (r = _spread(0, nr - 1)) r * row_pitch + (post_y[
 function _tongue_xs(w) = [for (c = _spread(2, w - 2, 2)) (c + 0.5) * pitch];
 
 module _post(x) for (p = post_y)
-    translate([x, p[1], 0]) rotate([90, 0, 0]) linear_extrude(p[1] - p[0] + (p[0] == 0 ? eps : 0))
+    translate([x, p[1], 0]) rotate([90, 0, 0]) linear_extrude(p[1] - p[0])
         polygon([[-post_w / 2, -eps], [post_w / 2, -eps], [post_w / 2, post_h - 0.4], [post_w / 2 - 0.4, post_h],
                  [0.4 - post_w / 2, post_h], [-post_w / 2, post_h - 0.4]]);
 
@@ -344,11 +354,14 @@ module board_segment(sc, sr, cols, rows) {
         // trim ridges that stick out of the segment
         translate([x1, -50, -1]) cube([50, 1000, 50]);
         translate([x0 - 50, -50, -1]) cube([50, 1000, 50]);
-        // catch grooves in the channel walls
+        // catch grooves in the channel walls: the ceiling is parallel to the holding face of the
+        // catch, catch_play above it
+        gz = catch_z + catch_play + catch / tan(catch_out);
         if (snap) for (r = [0 : nr - 1], s = [0, 1])
-            translate([0, r * row_pitch + s * ch_w, floor_h + groove_z]) mirror([0, s, 0])
+            translate([0, r * row_pitch + s * ch_w, floor_h]) mirror([0, s, 0])
                 _prism_x(first_c ? 0 : -1, w * pitch + (last_c ? 0 : 1),
-                         [[eps, -groove_d - eps], [-groove_d, 0], [eps, groove_d + eps]]);
+                         [[eps, 0.55], [-groove_d, 0.55 + groove_d], [-groove_d, gz - groove_d / tan(catch_out)],
+                          [eps, gz]]);
         // female joints on the left and front seams
         if (!first_c && snap) for (y = _tongue_ys(nr)) translate([0, y, 0]) _tongue_pocket(0);
         if (!front && snap) for (x = _tongue_xs(w)) translate([x, y0, 0]) rotate(90) _tongue_pocket(border_w + eps);

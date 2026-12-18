@@ -82,22 +82,27 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
 * **Drucken:** `./export_stl.ps1 -Poems universal` schreibt `out/universal/` mit 21 Betten
   (Kappen, 8 × Modul, 12 Buchstabenplatten), verteilt auf `universal_1.3mf` … `universal_3.3mf`.
 * **Testdruck vorab:** `universal/mini.scad` ist ein Mini-Set mit Modulen von 6 Spalten × 2 Zeilen:
-  4 Module, 2 Paar Endkappen, 2 obere und 2 untere Randleisten und 16 Testbuchstaben, alles auf einem Bett (ca. 235 × 147 mm, knapp
-  7 Stunden). `./export_stl.ps1 -Poems universal_mini` schreibt
+  4 Module, 4 Randleisten (je eine pro Seite) und 16 Testbuchstaben, alles auf einem Bett
+  (ca. 205 × 147 mm, gut 7 Stunden). `./export_stl.ps1 -Poems universal_mini` schreibt
   `out/universal_mini/universal_mini.3mf`; das Release-Zip enthält es im Ordner `mini/`. Die
   Braillepunkte sind hier größer als im großen Set: 1,6 mm Durchmesser und 0,7 mm Höhe, also die
   Höchstwerte von Marburg Medium / DIN 32976.
+* **Passprobe:** `./export_stl.ps1 -Poems universal_mini_fit` schreibt eine kleine Probe daraus
+  (ein Stück Brett, zwei Zungen, drei Kacheln mit Schrift und Braille; ca. 50 Minuten, ohne
+  Farbwechsel). Damit zuerst prüfen, ob alles richtig einrastet.
 * **Rastverbindung (bisher nur im Mini-Set, `snap = true`):** Im ersten Druck hielt das Brett beim
   Hochheben nicht zusammen, und die Kacheln kippten beim seitlichen Berühren heraus. Deshalb:
-  * **Brett:** Statt der Schwalbenschwänze werden geschlitzte Zungen waagrecht in das Nachbarteil
-    geschoben, bis sie einrasten. Erst jede Reihe samt Endkappen zusammenstecken, dann die Reihen
-    aneinanderschieben, zuletzt die Randleisten oben und unten.
-    Sie reichen um die Ecken, das Brett wird so ein geschlossenes Rechteck. Zum Trennen gerade auseinanderziehen.
-  * **Kacheln:** Zuerst die Vorderkante (Brailleseite) einsetzen, dann hinten herunterdrücken, bis
-    es klickt. Zum Herausnehmen an der Hinterkante anheben. Pfosten halten die Spalte.
-  * **Nachstellen** in `lib/poesie.scad`: `clear` und `post_clear` (Spiel der Kacheln), `catch`
-    (Stärke des Klicks), `tongue_clear` (Spiel der Module), `tongue_bump` (Haltekraft der Module).
-  * Mini-Kacheln und -Module passen nicht zu Teilen aus dem ersten Druck.
+  * **Brett:** Statt der Schwalbenschwänze werden geschlitzte, federnde Zungen waagrecht in das
+    Nachbarteil geschoben, bis sie einrasten. Erst die Module zusammenstecken, dann die linke und
+    rechte, zuletzt die obere und untere Randleiste. Jede Leiste ist ein Stück und läuft über die
+    Modulnaht hinweg, das versteift das Brett. Zum Trennen gerade auseinanderziehen.
+  * **Kacheln:** Gerade von oben hineindrücken, bis es klickt. Eine bestimmte Kante zuerst ist
+    nicht nötig, die Kachel passt auch um 180° gedreht. Zum Herausnehmen an der Vorder- oder
+    Hinterkante anheben. Pfosten halten die Spalte.
+  * **Nachstellen** in `lib/poesie.scad`: `clear` und `post_clear` (Spiel der Kacheln), `catch` und
+    `catch_out` (Haltekraft der Kacheln), `tongue_preload` (Spiel der Module), `tongue_bump`
+    (Haltekraft der Module).
+  * Teile aus früheren Drucken passen nicht dazu.
 * **Fertige Dateien:** Bei jeder Änderung am Modell auf `main` rendert GitHub Actions das Set neu
   (`.github/workflows/universal-release.yml`) und legt es als Release `vX.Y.Z` ab: ein Zip mit
   allen STLs, `copies.txt` und den PrusaSlicer-Projekten. Die Version zählt vom letzten `v*`-Tag

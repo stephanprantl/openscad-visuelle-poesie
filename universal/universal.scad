@@ -44,34 +44,37 @@ mod_y0 = -border_w;
 mod_y1 = _rows_area(MODULE[1]) + border_w;
 top = floor_h + wall_h;
 
-module end_cap(left) {
+// n = number of modules the cap spans (n > 1 only with snap = true)
+module end_cap(left, n = 1) {
+    h = mod_y1 - mod_y0;
     difference() {
-        translate([left ? -cap_w : 0, mod_y0, 0]) cube([left ? cap_w : right_cap_w, mod_y1 - mod_y0, top]);
-        if (!left && snap) for (y = _tongue_ys(MODULE[1])) translate([0, y, 0]) _tongue_pocket(tongue[1] + 2 * tongue_clear);
+        translate([left ? -cap_w : 0, mod_y0, 0]) cube([left ? cap_w : right_cap_w, n * h, top]);
+        if (!left && snap) for (i = [0 : n - 1], y = _tongue_ys(MODULE[1]))
+            translate([0, i * h + y, 0]) _tongue_pocket(tongue[1] + 2 * tongue_clear);
         if (!left && !snap) for (y = _dt_pos(mod_y0, mod_y1))
             translate([0, y, -eps]) linear_extrude(floor_h + 2 * eps) _dovetail(dovetail_clear);
     }
     if (left) {
-        if (snap) for (y = _tongue_ys(MODULE[1])) translate([0, y, 0]) _tongue();
+        if (snap) for (i = [0 : n - 1], y = _tongue_ys(MODULE[1])) translate([0, i * h + y, 0]) _tongue();
         else for (y = _dt_pos(mod_y0, mod_y1)) linear_extrude(floor_h) translate([0, y]) _dovetail();
         // orientation dot on the top end of every left cap: "this is the upper left"
-        translate([-cap_w / 2, mod_y1 - border_w, top]) scale([1, 1, 0.5]) sphere(d = 2.6);
+        translate([-cap_w / 2, mod_y1 - border_w + (n - 1) * h, top]) scale([1, 1, 0.5]) sphere(d = 2.6);
     }
 }
 
-// border along the top or bottom edge of one module, only with snap = true: there the tongues
-// stick out of the top edge and the pockets in the bottom edge are open.
-// side = -1 / 1: for the leftmost / rightmost module, extended around the corner past the end
-// cap so that the board becomes a full rectangle; 0: for a module in between
-module edge_cap(back, side = 0) {
-    x0 = side < 0 ? -cap_w : 0;
-    x1 = MODULE[0] * pitch + (side > 0 ? right_cap_w : 0);
+// border along the top or bottom edge of a board n modules wide, only with snap = true: there the
+// tongues stick out of the top edge and the pockets in the bottom edge are open. It reaches
+// around both corners past the end caps, so that the board becomes a full rectangle. Being one
+// piece, it also splints the seams between the modules.
+module edge_cap(back, n) {
+    w = MODULE[0] * pitch;
     d = back ? right_cap_w : cap_w;        // the back one holds the pockets
     difference() {
-        translate([x0, back ? 0 : -d, 0]) cube([x1 - x0, d, top]);
-        if (back) for (x = _tongue_xs(MODULE[0])) translate([x, 0, 0]) rotate(90) _tongue_pocket(tongue[1] + 2 * tongue_clear);
+        translate([-cap_w, back ? 0 : -d, 0]) cube([n * w + cap_w + right_cap_w, d, top]);
+        if (back) for (i = [0 : n - 1], x = _tongue_xs(MODULE[0]))
+            translate([i * w + x, 0, 0]) rotate(90) _tongue_pocket(tongue[1] + 2 * tongue_clear);
     }
-    if (!back) for (x = _tongue_xs(MODULE[0])) translate([x, 0, 0]) rotate(90) _tongue();
+    if (!back) for (i = [0 : n - 1], x = _tongue_xs(MODULE[0])) translate([i * w + x, 0, 0]) rotate(90) _tongue();
 }
 
 module letters_plate(p) {
@@ -97,13 +100,14 @@ else if (mode == "plate") letters_plate(plate);
 else if (mode == "assembled") {
     w = MODULE[0] * pitch; h = mod_y1 - mod_y0;
     for (c = [0 : 1], r = [0 : 1]) translate([c * w, r * h, 0]) color("lightsteelblue") board_module();
-    for (r = [0 : 1]) {
+    if (snap) color("lightsteelblue") {
+        end_cap(true, 2);
+        translate([2 * w, 0, 0]) end_cap(false, 2);
+        translate([0, mod_y1 + h, 0]) edge_cap(true, 2);
+        translate([0, mod_y0, 0]) edge_cap(false, 2);
+    } else for (r = [0 : 1]) {
         translate([0, r * h, 0]) color("lightsteelblue") end_cap(true);
         translate([2 * w, r * h, 0]) color("lightsteelblue") end_cap(false);
-    }
-    if (snap) for (c = [0 : 1]) color("lightsteelblue") {
-        translate([c * w, mod_y1 + h, 0]) edge_cap(true, 2 * c - 1);
-        translate([c * w, mod_y0, 0]) edge_cap(false, 2 * c - 1);
     }
     // SVOBODA across the seam between the two upper modules
     for (i = [0 : 6]) translate([(MODULE[0] - 3 + i) * pitch, h + _rows_area(MODULE[1]) - ch_w + clear, floor_h])

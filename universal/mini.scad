@@ -2,20 +2,20 @@
 //
 // Modules of 6 columns x 2 rows instead of 28 x 8. It tries out the snap fit (snap = true in
 // ../lib/poesie.scad), which universal.scad does not use yet: in the first print the dovetails
-// let go when the board was picked up, and tiles flipped out when touched from the side. Check:
-//   - module to module: left/right and front/back tongues (2 x 2 modules). Join each row
-//     including its end caps first, then push the rows together, then add the 2 top and
-//     2 bottom borders, which also close the corners. Pick the board up.
-//   - tiles: front edge in first, press the back down until it clicks; push them sideways;
-//     lift them out by the back edge. Also across a module seam (SVOBODA, as in the preview)
+// let go when the board was picked up, and tiles flipped out when touched from the side; in the
+// second the board still wobbled and tiles had to go in front edge first. Check:
+//   - board: push the 2 x 2 modules together, then the left and right border, then the top and
+//     bottom border. Each border is one piece across both modules, which stiffens the seams.
+//   - tiles: press straight down until they click, in either direction; push them sideways;
+//     lift them by the front or back edge. Also across a module seam (SVOBODA, as in the preview)
 //   - print and Braille on the critical glyphs: tall accented capitals (Ž, Ů), wide
 //     letters (W, m), the two-column %, small punctuation
 // Then tune, if needed (all in ../lib/poesie.scad):
-//   tiles too tight / loose: clear, post_clear; click too hard / weak: catch
-//   modules too tight / loose: tongue_clear; they pull apart too hard / easily: tongue_bump
+//   tiles too tight / loose: clear, post_clear; click too hard / weak: catch, catch_out
+//   modules too tight / loose: tongue_preload; they pull apart too hard / easily: tongue_bump
 //
 // Modes: test (everything on one bed) | fit (small sample: one piece of board, both kinds of
-//        tongue, two tiles; add part="body" for a print without colour change) | assembled | module | caps | plate
+//        tongue, tiles with print and Braille; without colour change) | assembled | module | caps | plate
 
 include <universal.scad>
 
@@ -49,20 +49,15 @@ LETTERS = [
 if (mode == "test") {
     mod_dx = MODULE[0] * pitch + tongue[1] + 3;
     mod_dy = mod_y1 - mod_y0 + tongue[1] + 3;
-    cap_dx = cap_w + tongue[1] + 3;
     translate([0, -mod_y0, 0]) {
         for (c = [0 : 1], r = [0 : 1]) translate([c * mod_dx, r * mod_dy, 0]) board_module();
-        for (i = [0 : CAP_ROWS - 1]) {
-            translate([2 * mod_dx + i * cap_dx + cap_w, 0, 0]) end_cap(true);
-            translate([2 * mod_dx + CAP_ROWS * cap_dx + i * (right_cap_w + 3), 0, 0]) end_cap(false);
-        }
+        translate([2 * mod_dx + cap_w, 0, 0]) end_cap(true, 2);
+        translate([2 * mod_dx + cap_w + tongue[1] + 3, 0, 0]) end_cap(false, 2);
     }
-    // top and bottom borders (left and right one of each), above the end caps, beside the letters
-    for (i = [0 : 1])
-        translate([len(SLOTS) * tile_sx + 18 + (i == 0 ? cap_w : 0), mod_dy + cap_w + i * (cap_w + tongue[1] + right_cap_w + 6), 0]) {
-            edge_cap(false, 2 * i - 1);
-            translate([0, tongue[1] + 3, 0]) edge_cap(true, 2 * i - 1);
-        }
+    // bottom and top border, standing at the right edge of the bed
+    for (i = [0, 1])
+        translate([2 * mod_dx + 2 * cap_w + tongue[1] + right_cap_w + 6 + i * (tongue[1] + 3), right_cap_w + 2 * MODULE[0] * pitch, 0])
+            rotate(-90) edge_cap(i == 1, 2);
     translate([0, 2 * mod_dy + 2, 0]) letters_plate(0);
 }
 
@@ -76,8 +71,8 @@ if (mode == "fit") {
         translate([-cap_w, mod_y0, 0]) cube([50, border_w + row_pitch, 50]);
     }
     translate([0, mod_y0 - tongue[1] - 4, 0]) intersection() {   // bottom border with one tongue
-        edge_cap(false);
+        edge_cap(false, 1);
         translate([2 * pitch - 4, -cap_w, 0]) cube([pitch + 8, 50, 50]);
     }
-    for (i = [0, 1]) translate([3 * pitch + 4 + i * tile_sx, 0, 0]) tile(["A", "O"][i]);
+    for (i = [0 : 2]) translate([3 * pitch + 4 + i * tile_sx, 0, 0]) tile(expand(["S", "Ž", "%"][i]));
 }
