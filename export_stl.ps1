@@ -79,7 +79,7 @@ if (-not $Poems -or $Poems -contains "universal_mini") {
     $log = & $OpenScad --backend=manifold --export-format binstl -o "$dir/universal_mini.stl" "$root/universal/mini.scad" 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0 -or $log -cmatch "ERROR:") { Write-Warning "universal_mini failed:`n$log" }
     else {
-        Write-Host ("{0,-30} 4 mini board modules, 2 pairs of end caps, test letters on 1 bed" -f "universal_mini")
+        Write-Host ("{0,-30} 4 mini board modules, 2 pairs of end caps, 4 top/bottom borders, test letters on 1 bed" -f "universal_mini")
         $names += "universal_mini"
     }
 }

@@ -82,8 +82,8 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
 * **Drucken:** `./export_stl.ps1 -Poems universal` schreibt `out/universal/` mit 21 Betten
   (Kappen, 8 × Modul, 12 Buchstabenplatten), verteilt auf `universal_1.3mf` … `universal_3.3mf`.
 * **Testdruck vorab:** `universal/mini.scad` ist ein Mini-Set mit Modulen von 6 Spalten × 2 Zeilen:
-  4 Module, 2 Paar Endkappen und 16 Testbuchstaben, alles auf einem Bett (ca. 205 × 147 mm, knapp
-  6 Stunden). `./export_stl.ps1 -Poems universal_mini` schreibt
+  4 Module, 2 Paar Endkappen, 2 obere und 2 untere Randleisten und 16 Testbuchstaben, alles auf einem Bett (ca. 225 × 147 mm, knapp
+  7 Stunden). `./export_stl.ps1 -Poems universal_mini` schreibt
   `out/universal_mini/universal_mini.3mf`; das Release-Zip enthält es im Ordner `mini/`. Die
   Braillepunkte sind hier größer als im großen Set: 1,6 mm Durchmesser und 0,7 mm Höhe, also die
   Höchstwerte von Marburg Medium / DIN 32976.
@@ -91,7 +91,7 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
   Hochheben nicht zusammen, und die Kacheln kippten beim seitlichen Berühren heraus. Deshalb:
   * **Brett:** Statt der Schwalbenschwänze werden geschlitzte Zungen waagrecht in das Nachbarteil
     geschoben, bis sie einrasten. Erst jede Reihe samt Endkappen zusammenstecken, dann die Reihen
-    aneinanderschieben. Zum Trennen gerade auseinanderziehen.
+    aneinanderschieben, zuletzt die Randleisten oben und unten. Zum Trennen gerade auseinanderziehen.
   * **Kacheln:** Zuerst die Vorderkante (Brailleseite) einsetzen, dann hinten herunterdrücken, bis
     es klickt. Zum Herausnehmen an der Hinterkante anheben. Pfosten halten die Spalte.
   * **Nachstellen** in `lib/poesie.scad`: `clear` und `post_clear` (Spiel der Kacheln), `catch`

@@ -59,6 +59,17 @@ module end_cap(left) {
     }
 }
 
+// border along the top or bottom edge of one module, only with snap = true: there the tongues
+// stick out of the top edge and the pockets in the bottom edge are open
+module edge_cap(back) {
+    d = back ? right_cap_w : cap_w;        // the back one holds the pockets
+    difference() {
+        translate([0, back ? 0 : -d, 0]) cube([MODULE[0] * pitch, d, top]);
+        if (back) for (x = _tongue_xs(MODULE[0])) translate([x, 0, 0]) rotate(90) _tongue_pocket(tongue[1] + 2 * tongue_clear);
+    }
+    if (!back) for (x = _tongue_xs(MODULE[0])) translate([x, 0, 0]) rotate(90) _tongue();
+}
+
 module letters_plate(p) {
     for (i = [0 : len(TILES) - 1]) if (floor(SLOTS[i] / per_plate) == p) {
         k = SLOTS[i] - p * per_plate;
@@ -85,6 +96,10 @@ else if (mode == "assembled") {
     for (r = [0 : 1]) {
         translate([0, r * h, 0]) color("lightsteelblue") end_cap(true);
         translate([2 * w, r * h, 0]) color("lightsteelblue") end_cap(false);
+    }
+    if (snap) for (c = [0 : 1]) color("lightsteelblue") {
+        translate([c * w, mod_y1 + h, 0]) edge_cap(true);
+        translate([c * w, mod_y0, 0]) edge_cap(false);
     }
     // SVOBODA across the seam between the two upper modules
     for (i = [0 : 6]) translate([(MODULE[0] - 3 + i) * pitch, h + _rows_area(MODULE[1]) - ch_w + clear, floor_h])

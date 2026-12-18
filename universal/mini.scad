@@ -4,7 +4,8 @@
 // ../lib/poesie.scad), which universal.scad does not use yet: in the first print the dovetails
 // let go when the board was picked up, and tiles flipped out when touched from the side. Check:
 //   - module to module: left/right and front/back tongues (2 x 2 modules). Join each row
-//     including its end caps first, then push the rows together. Pick the board up.
+//     including its end caps first, then push the rows together, then add the 2 top and
+//     2 bottom borders. Pick the board up.
 //   - tiles: front edge in first, press the back down until it clicks; push them sideways;
 //     lift them out by the back edge. Also across a module seam (SVOBODA, as in the preview)
 //   - print and Braille on the critical glyphs: tall accented capitals (Ž, Ů), wide
@@ -54,6 +55,11 @@ if (mode == "test") {
             translate([2 * mod_dx + i * cap_dx + cap_w, 0, 0]) end_cap(true);
             translate([2 * mod_dx + CAP_ROWS * cap_dx + i * (right_cap_w + 3), 0, 0]) end_cap(false);
         }
+    }
+    // top and bottom borders, in the free corner above the end caps
+    for (i = [0 : 1]) translate([2 * mod_dx + i * (MODULE[0] * pitch + 3), mod_dy + cap_w, 0]) {
+        edge_cap(false);
+        translate([0, tongue[1] + 3, 0]) edge_cap(true);
     }
     translate([0, 2 * mod_dy + 2, 0]) letters_plate(0);
 }
