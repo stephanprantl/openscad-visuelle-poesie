@@ -72,15 +72,17 @@ if (-not $Poems -or $Poems -contains "universal") {
     }
 }
 
-# Miniature universal set (universal/mini.scad): a test print of the universal parts, on one bed
-if (-not $Poems -or $Poems -contains "universal_mini") {
-    $dir = "$root/out/universal_mini"
+# Miniature universal set (universal/mini.scad): a test print of the universal parts on one bed,
+# and universal_mini_fit, a small sample of it to try the snap fit first
+$minis = @{ universal_mini = "test"; universal_mini_fit = "fit" }
+foreach ($mini in $minis.Keys | Where-Object { -not $Poems -or $Poems -contains $_ }) {
+    $dir = "$root/out/$mini"
     New-Item -ItemType Directory -Force $dir | Out-Null
-    $log = & $OpenScad --backend=manifold --export-format binstl -o "$dir/universal_mini.stl" "$root/universal/mini.scad" 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0 -or $log -cmatch "ERROR:") { Write-Warning "universal_mini failed:`n$log" }
+    $log = & $OpenScad --backend=manifold --export-format binstl -D "mode=`"$($minis[$mini])`"" -o "$dir/$mini.stl" "$root/universal/mini.scad" 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0 -or $log -cmatch "ERROR:") { Write-Warning "$mini failed:`n$log" }
     else {
-        Write-Host ("{0,-30} 4 mini board modules, 2 pairs of end caps, test letters on 1 bed" -f "universal_mini")
-        $names += "universal_mini"
+        Write-Host ("{0,-30} all parts on 1 bed" -f $mini)
+        $names += $mini
     }
 }
 
