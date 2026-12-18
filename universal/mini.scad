@@ -1,9 +1,8 @@
 // Miniature universal set: a test print of the universal parts on one bed.
 //
-// Modules of 6 columns x 2 rows instead of 28 x 8. It tries out the snap fit (snap = true in
-// ../lib/poesie.scad), which universal.scad does not use yet: in the first print the dovetails
-// let go when the board was picked up, and tiles flipped out when touched from the side; in the
-// second the board still wobbled and tiles had to go in front edge first. Check:
+// Modules of 6 columns x 2 rows instead of 28 x 8, all sizes of the snap fit and the Braille are
+// those of universal.scad. Only the borders differ: they are short enough for one piece per side.
+// Check:
 //   - board: push the 2 x 2 modules together, then the left and right border, then the top and
 //     bottom border. Each border is one piece across both modules, which stiffens the seams.
 //   - tiles: press straight down until they click, in either direction; push them sideways;
@@ -15,31 +14,21 @@
 //   modules too tight / loose: tongue_preload; they pull apart too hard / easily: tongue_bump
 //
 // Modes: test (everything on one bed) | fit (small sample: one piece of board, both kinds of
-//        tongue, tiles with print and Braille; without colour change) | assembled | module | caps | plate
+//        tongue, tiles with print and Braille; without colour change) | assembled | module | plate
 
 include <universal.scad>
 
-mode = "test";  // [test, fit, assembled, module, caps, plate]
+mode = "test";  // [test, fit, assembled, module, plate]
 MODULE = [6, 2];
 // universal.scad cuts a module out of a 3 x 3 board; this bed makes that board's segments
 // exactly MODULE (checked by the assert there). Plain numbers: an overridden value is
 // evaluated where the variable was first assigned, before pitch & co. exist.
 bed = [64, 60];
 plate_bed = [240, 200];
-snap = true;
-floor_h = 2.45;       // thicker than the full set (1.6), for stiffer joints
-wall_h = 2.7;
-tile_h = 5.15;        // = floor_h + wall_h = 0.2 + 33 x 0.15; BODY_TOP in ../make_3mf.py must match
-wall_w = 2;           // catch grooves on both sides
-clear = 0.15;
-right_cap_w = 15;
-// Braille dots at the top of the Marburg Medium / DIN 32976 range (diameter 1.3-1.6 mm),
-// to feel the difference to the full set. Dot spacing (dot_pitch = 2.5) already matches;
-// the cell spacing stays `pitch`, the tile width, so the tiles still match the real ones.
-dot_d = 1.6;
-dot_h = 0.7;
+split_borders = false;
 MODULES = 4;
-CAP_ROWS = 2;
+MAX_COLS = 2;
+MAX_ROWS = 2;
 LETTERS = [
     ["S", 1], ["V", 1], ["O", 2], ["B", 1], ["D", 1], ["A", 1],   // SVOBODA
     ["Ž", 1], ["Ů", 1], ["W", 1], ["m", 1], ["ř", 1], ["%", 1],

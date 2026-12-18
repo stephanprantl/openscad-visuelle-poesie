@@ -65,12 +65,15 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
 [neuestes Release](https://github.com/stephanprantl/openscad-visuelle-poesie/releases/latest)
 (Zip mit allen STLs und PrusaSlicer-Projekten).
 
-* **Brett aus Modulen:** 8 gleiche Module mit je 28 Spalten × 8 Zeilen. Sie werden per
-  Schwalbenschwanz beliebig zusammengesteckt, z. B. 2 × 4 für *Potouchlost*, 3 × 1 für
-  *Rozvíjené umění* oder 1 × 5 für *Ideálně zorganizované umění*. Die Rinnen laufen links und
-  rechts offen durch, eine Zeile kann also über mehrere Module gehen.
-* **Endkappen:** 5 Paare schließen die Rinnen links und rechts. Die linken Kappen tragen oben einen
-  Tastpunkt.
+* **Brett aus Modulen:** 8 gleiche Module mit je 28 Spalten × 8 Zeilen. Sie rasten beliebig
+  aneinander, z. B. 2 × 4 für *Potouchlost*, 3 × 1 für *Rozvíjené umění* oder 1 × 5 für *Ideálně
+  zorganizované umění*. Die Rinnen laufen links und rechts offen durch, eine Zeile kann also über
+  mehrere Module gehen.
+* **Randleisten:** schließen das Brett auf allen vier Seiten zu einem Rechteck. Jede Seite besteht
+  aus zwei halben Stücken an den Enden (oben und unten mit den Ecken) und einem ganzen Stück über
+  jeder Modulnaht. Die Stöße liegen so immer in der Mitte eines Moduls, und die Leisten versteifen
+  die Nähte. Das Set enthält genug für ein Brett mit bis zu 3 Modulen Breite und 5 Modulen Höhe.
+  Das Stück oben links trägt einen Tastpunkt.
 * **Buchstaben:** 2559 Einzelzeichen-Kacheln auf 12 Platten. Von jedem Zeichen gibt es so viele,
   wie das Gedicht braucht, das es am häufigsten verwendet. Dazu kommen mindestens 2 von jedem
   Buchstaben (klein und groß), jeder Ziffer und jedem Satzzeichen. Die `%`-Kacheln sind zwei
@@ -79,23 +82,29 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
   `universal/set.scad`. Dort steht auch, wie viele Module jedes Gedicht braucht.
   `python make_universal.py --skip potouchlost,bez_nazvu_slova` lässt einzelne Gedichte weg und
   macht das Set kleiner.
-* **Drucken:** `./export_stl.ps1 -Poems universal` schreibt `out/universal/` mit 21 Betten
-  (Kappen, 8 × Modul, 12 Buchstabenplatten), verteilt auf `universal_1.3mf` … `universal_3.3mf`.
+* **Drucken:** `./export_stl.ps1 -Poems universal` schreibt `out/universal/` mit 22 Betten
+  (2 × Randleisten, 8 × Modul, 12 Buchstabenplatten), verteilt auf `universal_1.3mf` … `universal_3.3mf`.
 * **Testdruck vorab:** `universal/mini.scad` ist ein Mini-Set mit Modulen von 6 Spalten × 2 Zeilen:
   4 Module, 4 Randleisten (je eine pro Seite) und 16 Testbuchstaben, alles auf einem Bett
-  (ca. 205 × 147 mm, gut 7 Stunden). `./export_stl.ps1 -Poems universal_mini` schreibt
-  `out/universal_mini/universal_mini.3mf`; das Release-Zip enthält es im Ordner `mini/`. Die
-  Braillepunkte sind hier größer als im großen Set: 1,6 mm Durchmesser und 0,7 mm Höhe, also die
-  Höchstwerte von Marburg Medium / DIN 32976.
+  (ca. 205 × 147 mm, knapp 6 Stunden). `./export_stl.ps1 -Poems universal_mini` schreibt
+  `out/universal_mini/universal_mini.3mf`; das Release-Zip enthält es im Ordner `mini/`. Maße der
+  Rastverbindung und Braille sind dieselben wie im großen Set.
+* **Braillepunkte:** 1,6 mm Durchmesser und 0,7 mm Höhe, also die Höchstwerte von Marburg Medium /
+  DIN 32976 (größer als bei den einzelnen Gedichten).
 * **Passprobe:** `./export_stl.ps1 -Poems universal_mini_fit` schreibt eine kleine Probe daraus
   (ein Stück Brett, zwei Zungen, drei Kacheln mit Schrift und Braille; ca. 50 Minuten, ohne
   Farbwechsel). Damit zuerst prüfen, ob alles richtig einrastet.
-* **Rastverbindung (bisher nur im Mini-Set, `snap = true`):** Im ersten Druck hielt das Brett beim
-  Hochheben nicht zusammen, und die Kacheln kippten beim seitlichen Berühren heraus. Deshalb:
+* **Rastverbindung (`snap = true`, im großen und im Mini-Set):** Im ersten Druck hielt das Brett
+  beim Hochheben nicht zusammen, und die Kacheln kippten beim seitlichen Berühren heraus. Deshalb:
   * **Brett:** Statt der Schwalbenschwänze werden geschlitzte, federnde Zungen waagrecht in das
-    Nachbarteil geschoben, bis sie einrasten. Erst die Module zusammenstecken, dann die linke und
-    rechte, zuletzt die obere und untere Randleiste. Jede Leiste ist ein Stück und läuft über die
-    Modulnaht hinweg, das versteift das Brett. Zum Trennen gerade auseinanderziehen.
+    Nachbarteil geschoben, bis sie einrasten. Erst die Module einer Zeile zusammenstecken, dann die
+    Zeilen, dann die linken und rechten, zuletzt die oberen und unteren Randleisten. Zum Trennen
+    gerade auseinanderziehen. An den langen Nähten rastet nur jede zweite Zunge ein, die anderen
+    halten die Teile auf gleicher Höhe; sonst ließen sie sich kaum von Hand trennen.
+  * **Halbe Randleisten:** Das untere und das obere Stück sind nicht vertauschbar. Steht eine Leiste
+    am Ende 2 mm über, gehört sie ans andere Ende.
+  * **Große Bretter** beim Tragen von unten stützen (z. B. auf einer Platte), nicht nur an zwei
+    Enden anheben.
   * **Kacheln:** Gerade von oben hineindrücken, bis es klickt. Eine bestimmte Kante zuerst ist
     nicht nötig, die Kachel passt auch um 180° gedreht. Zum Herausnehmen an der Vorder- oder
     Hinterkante anheben. Pfosten halten die Spalte.
@@ -108,8 +117,9 @@ Einmal drucken, dann jedes Gedicht (und eigene) frei legen: `universal/universal
   allen STLs, `copies.txt` und den PrusaSlicer-Projekten. Die Version zählt vom letzten `v*`-Tag
   aus die Patch-Stelle hoch. Für eine Minor- oder Major-Version den Workflow von Hand starten
   (Actions → *Universal set release* → *Run workflow*, `bump` wählen). Weil dort kein
-  PrusaSlicer läuft, nimmt `make_3mf.py` die Profile aus `prusa_profile.ini`. Lokal mit
-  installiertem PrusaSlicer wird diese Datei bei jedem Lauf aufgefrischt.
+  PrusaSlicer läuft, nimmt `make_3mf.py` die Profile aus `prusa_profile.ini` (0,15 mm)
+  und `prusa_profile_020.ini` (0,20 mm). Lokal mit installiertem PrusaSlicer wird die benutzte Datei
+  bei jedem Lauf aufgefrischt.
 
 ## Rendern / Exportieren
 
@@ -134,13 +144,14 @@ openscad -o p0_raised.stl -D 'mode="plate"' -D 'part="raised"' poems/svoboda.sca
   PrusaSlicer-Druckbett (ab PrusaSlicer 2.9). Die Bretter kommen zuerst, dann die Kacheln.
   PrusaSlicer zeigt höchstens 9 Betten. Größere Sätze werden deshalb auf `<gedicht>_1.3mf`,
   `<gedicht>_2.3mf` … aufgeteilt (`MAX_BEDS` in `make_3mf.py`).
-* **Profile:** „Original Prusa i3 MK3S & MK3S+“, „0.15mm QUALITY @MK3“, „Prusament PLA“ (weiß).
+* **Profile:** „Original Prusa i3 MK3S & MK3S+“, „Prusament PLA“ (weiß) und „0.15mm QUALITY @MK3“,
+  beim Universal- und Mini-Set „0.20mm QUALITY @MK3“ (damit wurde die Rastverbindung erprobt).
   Die Profile stehen oben in `make_3mf.py`.
 * **Farbwechsel:** Auf jedem Bett mit erhabener Schrift, Braille, Titel oder Orientierungspunkt
-  wird bei Z = 4,25 mm ein Farbwechsel (M600) auf Schwarz gesetzt.
+  wird bei Z = 4,25 mm (Universal- und Mini-Set: 5,4 mm) ein Farbwechsel (M600) auf Schwarz gesetzt.
 * **Schichtgrenze:** Körper und Brettoberfläche enden bei 4,1 mm (0,2 + 26 × 0,15 mm). Der Wechsel
   liegt deshalb genau auf einer Schichtgrenze. Wer `tile_h`, `floor_h` oder `wall_h` ändert, muss
-  `BODY_TOP` in `make_3mf.py` anpassen.
+  `BODY_TOP` bzw. `BODY_TOPS` in `make_3mf.py` anpassen.
 * **Bettgröße:** `bed = [240, 200]` passt zum MK3S+ (250 × 210 mm).
 
 ## Hinweise

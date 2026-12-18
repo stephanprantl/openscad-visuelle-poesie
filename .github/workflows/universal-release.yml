@@ -15,7 +15,7 @@ on:
       - "export_stl.ps1"
       - "make_3mf.py"
       - "make_universal.py"
-      - "prusa_profile.ini"
+      - "prusa_profile*.ini"
       - ".github/workflows/universal-release.yml"
   pull_request:
     paths:
@@ -25,7 +25,7 @@ on:
       - "export_stl.ps1"
       - "make_3mf.py"
       - "make_universal.py"
-      - "prusa_profile.ini"
+      - "prusa_profile*.ini"
       - ".github/workflows/universal-release.yml"
   workflow_dispatch:
     inputs:
@@ -125,4 +125,4 @@ jobs:
 
           $INFO
 
-          Das Zip enthält alle STLs (Brettmodul, Endkappen, Buchstabenplatten), \`copies.txt\` (wie oft das Brettmodul gedruckt wird) und die PrusaSlicer-Projekte \`universal_1.3mf\` … mit gesetztem Farbwechsel. Im Ordner \`mini/\` liegt ein kleiner Testdruck derselben Teile auf einem Bett (\`universal/mini.scad\`). Details siehe README, Abschnitt „Universal-Set“."
+          Das Zip enthält alle STLs (Brettmodul, Randleisten, Buchstabenplatten), \`copies.txt\` (wie oft das Brettmodul gedruckt wird) und die PrusaSlicer-Projekte \`universal_1.3mf\` … mit gesetztem Farbwechsel. Im Ordner \`mini/\` liegt ein kleiner Testdruck derselben Teile auf einem Bett (\`universal/mini.scad\`). Details siehe README, Abschnitt „Universal-Set“."
